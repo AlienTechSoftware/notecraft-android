@@ -114,6 +114,11 @@ jobs:
           sudo apt-get install -y -qq libwayland-dev libxkbcommon-dev pkg-config
           cargo test --workspace --locked
 
+      - name: Set up Gradle (caches its downloads between runs)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
       - name: Build the release APK (and run the Kotlin unit tests once)
         working-directory: apps/notecraft-android
         run: |
