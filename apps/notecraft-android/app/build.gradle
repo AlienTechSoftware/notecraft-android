@@ -46,7 +46,7 @@ android {
 
     sourceSets {
         main {
-            assets.srcDir layout.buildDirectory.dir('generated/welcome')
+            assets.srcDir new File(layout.buildDirectory.get().asFile, 'generated/welcome')
         }
     }
 }
