@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Smoke test on a running emulator or phone: install the APK, start NoteCraft, check that the
+# Welcome notebook was added on first use, and keep a screenshot and the log in smoke/.
+# Usage: smoke.sh path/to/notecraft.apk
+set -euo pipefail
+
+apk="${1:?usage: smoke.sh <apk>}"
+pkg=com.alientechsoftware.notecraft
+out=smoke
+mkdir -p "$out"
+fail() { echo "SMOKE FAILED: $*" | tee -a "$out/report.txt"; adb logcat -d > "$out/logcat.txt" || true; exit 1; }
+
+adb wait-for-device
+for _ in $(seq 1 120); do
+  [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+  sleep 2
+done
+
+adb uninstall "$pkg" > /dev/null 2>&1 || true
+adb install -r "$apk" | tee -a "$out/report.txt"
+adb logcat -c
+adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null
+sleep 20
+
+pid=$(adb shell pidof "$pkg" | tr -d '\r' || true)
+[ -n "$pid" ] || fail "NoteCraft is not running after launch"
+echo "running, pid $pid" | tee -a "$out/report.txt"
+
+# First use adds the Welcome notebook; its folder appears in the notebooks folder.
+notebooks=/storage/emulated/0/Android/data/$pkg/files/NoteCraft
+welcome=$(adb shell "ls $notebooks 2>/dev/null" | tr -d '\r' || true)
+echo "notebooks: $welcome" | tee -a "$out/report.txt"
+[ -n "$welcome" ] || fail "no notebook in $notebooks after first use"
+
+adb exec-out screencap -p > "$out/first-launch.png"
+adb logcat -d > "$out/logcat.txt"
+if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then fail "a fatal exception was logged"; fi
+echo "SMOKE PASSED" | tee -a "$out/report.txt"

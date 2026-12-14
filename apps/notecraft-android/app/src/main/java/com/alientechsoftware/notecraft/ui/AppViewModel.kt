@@ -166,6 +166,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     else -> NarrowList.Recent
                 }
                 io { it.run("settings.default_format.get") }?.let { defaultFormat = if (jsonText(it).startsWith("cmgfm")) "cmgfm" else "html" }
+                // First use: an empty notebooks folder gets the Welcome notebook, once. Deleting it
+                // later is respected: the flag stays set.
+                if (tree.isEmpty() && !prefs.getBoolean("welcomeAdded", false)) {
+                    prefs.edit().putBoolean("welcomeAdded", true).apply()
+                    addWelcome(defaultFormat)
+                }
                 // Ready now: a shortcut, link or quick note that came while the notebooks were
                 // read was held until here. The app opens on it, or else on the page it was left on.
                 ready = true
