@@ -26,9 +26,9 @@ android {
         applicationId 'com.alientechsoftware.notecraft'
         minSdk 26
         targetSdk 36
-        // The version of the desktop workspace (Cargo.toml [workspace.package]); CI sets it.
-        versionCode (System.getenv('NOTECRAFT_VERSION_CODE') ?: '35') as int
-        versionName System.getenv('NOTECRAFT_VERSION') ?: '0.0.35'
+        // The desktop workspace's version (Cargo.toml [workspace.package]).
+        versionCode 35
+        versionName '0.0.35'
     }
 
     buildTypes {
