@@ -1,13 +1,14 @@
 name: Android
 
-# Builds the NoteCraft for Android APKs for 64-bit ARM (arm64-v8a) and 32-bit ARM (armeabi-v7a)
-# phones, and for x86_64 emulators, and runs the unit tests (Kotlin and Rust). The APKs are workflow artifacts.
-# The release APKs are signed with the debug key unless ANDROID_KEYSTORE secrets are set, so
-# an APK from one run cannot update one from another run in place.
+# Builds the NoteCraft for Android APKs. The Rust app is the desktop repository's own android crate
+# (AlienTechSoftware/notecraft, pinned below), run inside an Android NativeActivity. This repository
+# holds the Java activity, the manifest and the Gradle packaging. APKs for 64-bit ARM phones
+# (arm64-v8a) and x86_64 emulators are workflow artifacts; the x86_64 one is smoke tested.
+# Release APKs are signed with the debug key unless release-key secrets are set.
 
 on:
   push:
-    branches: [main]
+    branches: [main, egui-ui]
   pull_request:
   workflow_dispatch:
 
@@ -21,15 +22,16 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
-  # The notecraft-assets commit the build uses (Welcome notebook, KaTeX faces, shared fonts).
-  # Bump it in its own change, together with the desktop pin in Cargo.toml when that moves.
+  # The desktop commit the Rust app is built from.
+  NOTECRAFT_DESKTOP_REF: "1919f68bfc5e49f98304b7b6107a7f005b7f0c82"
+  # The notecraft-assets commit for the Welcome notebook.
   NOTECRAFT_ASSETS_REF: "21e075866984b133d2e0e930d072f5e6d80b1e39"
 
 jobs:
   apk:
-    name: APK ${{ matrix.name }}${{ matrix.tests && ' and unit tests' || '' }}
+    name: APK ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -37,24 +39,24 @@ jobs:
           - name: arm64
             abi: arm64-v8a
             rust-target: aarch64-linux-android
-            tests: true
-          - name: arm32
-            abi: armeabi-v7a
-            rust-target: armv7-linux-androideabi
-            tests: false
           - name: x86_64
             abi: x86_64
             rust-target: x86_64-linux-android
-            tests: false
     env:
       ABI: ${{ matrix.abi }}
       ABI_NAME: ${{ matrix.name }}
       RUST_TARGET: ${{ matrix.rust-target }}
-      UNIT_TESTS: ${{ matrix.tests }}
       NOTECRAFT_ASSETS: ${{ github.workspace }}/.notecraft-assets
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: AlienTechSoftware/notecraft
+          ref: ${{ env.NOTECRAFT_DESKTOP_REF }}
+          path: .notecraft-desktop
           persist-credentials: false
 
       - uses: actions/checkout@v4
@@ -69,7 +71,8 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Install the pinned Rust toolchain and the Android target
+      - name: Install the desktop's pinned Rust toolchain and the Android target
+        working-directory: .notecraft-desktop
         run: |
           set -euo pipefail
           rustup show active-toolchain
@@ -80,17 +83,13 @@ jobs:
         with:
           tool: cargo-ndk
 
-      - name: Install the Android SDK platform and NDK the Gradle build names
+      - name: Install the NDK and platform the build names
         run: |
           set -euo pipefail
-          gradle=apps/notecraft-android/app/build.gradle.kts
-          sdk=$(sed -n 's/^ *compileSdk = \([0-9][0-9]*\)$/\1/p' "$gradle")
-          ndk=$(sed -n 's/^ *ndkVersion = "\([0-9.]*\)"$/\1/p' "$gradle")
-          [ -n "$sdk" ] && [ -n "$ndk" ] || { echo "::error::compileSdk or ndkVersion not found in $gradle"; exit 1; }
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           (yes || true) | "$sdkmanager" --licenses > /dev/null
           for delay in 5 10 20 0; do
-            if timeout --kill-after=20s 12m "$sdkmanager" --install "platforms;android-$sdk.0" "ndk;$ndk" > /dev/null; then
+            if timeout --kill-after=20s 12m "$sdkmanager" --install "platforms;android-37.0" "ndk;27.2.12479018" > /dev/null; then
               exit 0
             fi
             [ "$delay" = 0 ] && break
@@ -101,34 +100,31 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: ". -> target"
+          workspaces: ".notecraft-desktop -> target"
           key: android-${{ matrix.name }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Rust unit tests (host)
-        if: matrix.tests
+      - name: Build the Rust app (the desktop's android crate) for the ABI
+        working-directory: .notecraft-desktop
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: |
           set -euo pipefail
-          # the desktop's file dialogs (notecraft-setup) build wayland-sys on Linux
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libwayland-dev libxkbcommon-dev pkg-config
-          cargo test --workspace --locked
+          cargo ndk --target "$ABI" --platform 26 build --release --locked -p notecraft-android
+          lib=target/$RUST_TARGET/release/libnotecraft_android.so
+          [ -f "$lib" ] || { echo "::error::$lib was not built"; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/apps/notecraft-android/app/src/main/jniLibs/$ABI"
+          cp "$lib" "$GITHUB_WORKSPACE/apps/notecraft-android/app/src/main/jniLibs/$ABI/"
 
-      - name: Set up Gradle (caches its downloads between runs)
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      - name: Build the release APK (and run the Kotlin unit tests once)
+      - name: Build the release APK with Gradle
         working-directory: apps/notecraft-android
+        env:
+          NOTECRAFT_VERSION: "0.0.35"
+          NOTECRAFT_VERSION_CODE: "35"
         run: |
           set -euo pipefail
-          tasks=(:app:assembleRelease)
-          if [ "$UNIT_TESTS" = true ]; then tasks=(:app:testDebugUnitTest "${tasks[@]}"); fi
-          # Plugin and dependency downloads from the runner's network fail now and then (seen as
-          # "could not resolve plugin artifact"); a second or third try normally works.
           for attempt in 1 2 3; do
-            if ./gradlew "${tasks[@]}" -Pnotecraft.abis="$ABI" --console=plain; then exit 0; fi
+            if ./gradlew :app:assembleRelease --console=plain; then exit 0; fi
             echo "Gradle failed (attempt $attempt); retrying in 30 seconds" >&2
             sleep 30
           done
@@ -138,9 +134,7 @@ jobs:
         id: apk
         run: |
           set -euo pipefail
-          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
-          [ -n "$version" ] || { echo "::error::no [workspace.package] version in Cargo.toml"; exit 1; }
-          name="notecraft-$version-mobile-android-$ABI_NAME"
+          name="notecraft-0.0.35-mobile-android-$ABI_NAME"
           mkdir -p dist/mobile-android
           cp apps/notecraft-android/app/build/outputs/apk/release/app-release.apk "dist/mobile-android/$name.apk"
           echo "name=$name" >> "$GITHUB_OUTPUT"
@@ -152,13 +146,6 @@ jobs:
           compression-level: 0
           path: dist/mobile-android/*.apk
           if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
-        if: failure() && matrix.tests
-        with:
-          name: android-test-reports
-          path: apps/notecraft-android/app/build/reports/tests/
-          if-no-files-found: ignore
 
   smoke:
     name: Emulator smoke test (API 35, x86_64)

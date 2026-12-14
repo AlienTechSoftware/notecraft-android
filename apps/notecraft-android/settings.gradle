@@ -1,0 +1,20 @@
+// NoteCraft for Android: a Java activity that runs the Rust app (the desktop's android crate,
+// built by CI from the pinned desktop checkout into app/src/main/jniLibs).
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'NoteCraft'
+include ':app'

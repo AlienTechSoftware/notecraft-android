@@ -1,74 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!--
+  NoteCraft for Android. The activity is android/java's NoteCraftActivity, a NativeActivity that
+  loads libnotecraft_android.so (android/src) and calls its android_main; its Java adds what only
+  Java can reach (the clipboard, the soft keyboard's composing text, the screen reader's view,
+  storage access). android/build.sh passes the version name and code, and the SDK levels, to aapt2.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.alientechsoftware.notecraft">
 
-    <!-- Notebooks live in the app's own storage folders: no storage permission, no network.
-         The microphone is asked for only when INSERT > Audio is tapped. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- egui draws through wgpu: Vulkan where the device has it, OpenGL ES 3 otherwise. -->
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+    <!-- A phone or a tablet works; neither a touch screen nor a keyboard is required. -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!--
+      Notebook folders outside the app's own storage, such as a folder Syncthing or a cloud app
+      keeps in step (issues #636, #657). Asked for only when the user browses for a folder:
+      Android 11 and later grant it on the "All files access" screen, Android 8 to 10 in a dialog.
+    -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+
+    <!--
+      hasFragileUserData: the notebooks live in the app's own storage, which Android removes with
+      the app. With this, Android 10 and later ask on uninstall whether to keep that data.
+    -->
     <application
-        android:allowBackup="true"
+        android:label="NoteCraft"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:supportsRtl="true"
-        android:enableOnBackInvokedCallback="true"
-        android:theme="@style/Theme.NoteCraft">
-        <!-- One window over the notebooks: a link tapped in another app comes to it (onNewIntent)
-             instead of opening a second copy with a session of its own. -->
+        android:theme="@style/NoteCraft"
+        android:hasCode="true"
+        android:allowBackup="false"
+        android:hasFragileUserData="true"
+        android:requestLegacyExternalStorage="true"
+        android:resizeableActivity="true">
+
+        <!--
+          configChanges: rotating, folding or resizing the window, or a keyboard coming and
+          going, resizes the egui window in place. Without them Android would destroy the
+          activity and start the app again, losing the open page's place.
+        -->
         <activity
-            android:name=".MainActivity"
+            android:name="com.alientechsoftware.notecraft.NoteCraftActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|density|uiMode">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+            <meta-data android:name="android.app.lib_name" android:value="notecraft_android" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Send > Link: notecraft:/notebook/section/page?id=... opens that page. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="notecraft" />
-            </intent-filter>
         </activity>
-        <!-- The quick-capture widget: new-note buttons on the home screen. -->
-        <receiver
-            android:name=".ui.QuickWidget"
-            android:exported="false"
-            android:label="@string/quick_widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/quick_widget_info" />
-        </receiver>
-        <!-- The recent-pages widget, and the service that gives it its rows. -->
-        <receiver
-            android:name=".ui.RecentWidget"
-            android:exported="false"
-            android:label="@string/recent_widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/recent_widget_info" />
-        </receiver>
-        <service
-            android:name=".ui.RecentWidgetService"
-            android:exported="false"
-            android:permission="android.permission.BIND_REMOTEVIEWS" />
-        <!-- Send > PDF: the PDF is written to the cache and handed to the chosen app from here. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.files"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/send_paths" />
-        </provider>
     </application>
-
 </manifest>

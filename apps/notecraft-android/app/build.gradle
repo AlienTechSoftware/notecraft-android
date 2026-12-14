@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The Welcome notebook, packed as the desktop packs it: both editions, html/ and cmgfm/, in one
+// zip (android/src/welcome.rs reads it). It comes from the notecraft-assets checkout.
+def assetsDir = System.getenv('NOTECRAFT_ASSETS') ?: "${rootProject.projectDir.parentFile.parentFile}/.notecraft-assets"
+def demoDir = file("${assetsDir}/shared/demo-notebook/DemoNotebook")
+
+tasks.register('welcomeAsset', Zip) {
+    archiveFileName = 'welcome-to-notecraft.zip'
+    destinationDirectory = layout.buildDirectory.dir('generated/welcome')
+    from(demoDir) {
+        include 'html/**', 'cmgfm/**'
+    }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+android {
+    namespace 'com.alientechsoftware.notecraft'
+    compileSdk 37
+    ndkVersion '27.2.12479018'
+
+    defaultConfig {
+        applicationId 'com.alientechsoftware.notecraft'
+        minSdk 26
+        targetSdk 36
+        // The version of the desktop workspace (Cargo.toml [workspace.package]); CI sets it.
+        versionCode (System.getenv('NOTECRAFT_VERSION_CODE') ?: '35') as int
+        versionName System.getenv('NOTECRAFT_VERSION') ?: '0.0.35'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signed with the debug key unless a release key is given (see the CI workflow).
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            assets.srcDir layout.buildDirectory.dir('generated/welcome')
+        }
+    }
+}
+
+tasks.named('preBuild') {
+    dependsOn welcomeAsset
+}
