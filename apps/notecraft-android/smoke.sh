@@ -4,6 +4,9 @@
 # Usage: smoke.sh path/to/notecraft.apk
 set -euo pipefail
 
+# The runner puts adb on PATH only for its own shell: find it from the SDK.
+export PATH="${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools:$PATH"
+
 apk="${1:?usage: smoke.sh <apk>}"
 pkg=com.alientechsoftware.notecraft
 out=smoke
