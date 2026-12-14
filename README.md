@@ -29,7 +29,7 @@ This repository is the Android app. It is designed for touch first: large target
 
 ## Status
 
-Alpha. The app is not usable yet. Early work is tracked in the open issues on this repository.
+Alpha. The Kotlin app and its Rust bridge build as APKs in CI (`.github/workflows/android.yml`); the app has not been tested on a device yet. Known early bugs are tracked in the open issues.
 
 ## Architecture
 
@@ -38,6 +38,19 @@ Alpha. The app is not usable yet. Early work is tracked in the open issues on th
 - **Assets:** fonts, the demo notebook, and the welcome notebook come from [notecraft-assets](https://github.com/AlienTechSoftware/notecraft-assets), pinned by commit and shipped in the app package. The app works offline.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the decisions and milestones.
+
+## Build
+
+Requirements: JDK 21, the Android SDK (platform 37.0, NDK 29.0.14206865), `cargo-ndk`, and the Rust toolchain named in `rust-toolchain.toml`. Clone [notecraft-assets](https://github.com/AlienTechSoftware/notecraft-assets) to `.notecraft-assets/` (or set `NOTECRAFT_ASSETS`), then:
+
+```sh
+rustup target add aarch64-linux-android
+cargo test --workspace --locked
+cd apps/notecraft-android
+./gradlew :app:testDebugUnitTest :app:assembleRelease -Pnotecraft.abis=arm64-v8a
+```
+
+The APK is at `app/build/outputs/apk/release/`. Without `ANDROID_KEYSTORE` it is signed with the debug key.
 
 ## Related repositories
 
