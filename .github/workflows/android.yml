@@ -174,7 +174,7 @@ jobs:
           target: google_apis
           profile: pixel_7
           disable-animations: true
-          script: bash apps/notecraft-android/smoke.sh apk/*.apk
+          script: cd ${{ github.workspace }} && bash apps/notecraft-android/smoke.sh apk/*.apk
 
       - uses: actions/upload-artifact@v4
         if: always()
