@@ -1,0 +1,140 @@
+name: Android
+
+# Builds the NoteCraft for Android APKs for 64-bit ARM (arm64-v8a) and 32-bit ARM (armeabi-v7a)
+# phones, and runs the unit tests (Kotlin and Rust). The APKs are workflow artifacts.
+# The release APKs are signed with the debug key unless ANDROID_KEYSTORE secrets are set, so
+# an APK from one run cannot update one from another run in place.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # The notecraft-assets commit the build uses (Welcome notebook, KaTeX faces, shared fonts).
+  # Bump it in its own change, together with the desktop pin in Cargo.toml when that moves.
+  NOTECRAFT_ASSETS_REF: "21e075866984b133d2e0e930d072f5e6d80b1e39"
+
+jobs:
+  apk:
+    name: APK ${{ matrix.name }}${{ matrix.tests && ' and unit tests' || '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: arm64
+            abi: arm64-v8a
+            rust-target: aarch64-linux-android
+            tests: true
+          - name: arm32
+            abi: armeabi-v7a
+            rust-target: armv7-linux-androideabi
+            tests: false
+    env:
+      ABI: ${{ matrix.abi }}
+      ABI_NAME: ${{ matrix.name }}
+      RUST_TARGET: ${{ matrix.rust-target }}
+      UNIT_TESTS: ${{ matrix.tests }}
+      NOTECRAFT_ASSETS: ${{ github.workspace }}/.notecraft-assets
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: AlienTechSoftware/notecraft-assets
+          ref: ${{ env.NOTECRAFT_ASSETS_REF }}
+          path: .notecraft-assets
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install the pinned Rust toolchain and the Android target
+        run: |
+          set -euo pipefail
+          rustup show active-toolchain
+          rustup target add "$RUST_TARGET"
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Install the Android SDK platform and NDK the Gradle build names
+        run: |
+          set -euo pipefail
+          gradle=apps/notecraft-android/app/build.gradle.kts
+          sdk=$(sed -n 's/^ *compileSdk = \([0-9][0-9]*\)$/\1/p' "$gradle")
+          ndk=$(sed -n 's/^ *ndkVersion = "\([0-9.]*\)"$/\1/p' "$gradle")
+          [ -n "$sdk" ] && [ -n "$ndk" ] || { echo "::error::compileSdk or ndkVersion not found in $gradle"; exit 1; }
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdkmanager" --licenses > /dev/null
+          for delay in 5 10 20 0; do
+            if timeout --kill-after=20s 12m "$sdkmanager" --install "platforms;android-$sdk" "ndk;$ndk" > /dev/null; then
+              exit 0
+            fi
+            [ "$delay" = 0 ] && break
+            echo "sdkmanager failed; retrying in $delay seconds" >&2
+            sleep "$delay"
+          done
+          exit 1
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+          key: android-${{ matrix.name }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Rust unit tests (host)
+        if: matrix.tests
+        run: cargo test --workspace --locked
+
+      - name: Build the release APK (and run the Kotlin unit tests once)
+        working-directory: apps/notecraft-android
+        run: |
+          set -euo pipefail
+          tasks=(:app:assembleRelease)
+          if [ "$UNIT_TESTS" = true ]; then tasks=(:app:testDebugUnitTest "${tasks[@]}"); fi
+          ./gradlew "${tasks[@]}" -Pnotecraft.abis="$ABI" --console=plain
+
+      - name: Name the APK
+        id: apk
+        run: |
+          set -euo pipefail
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          [ -n "$version" ] || { echo "::error::no [workspace.package] version in Cargo.toml"; exit 1; }
+          name="notecraft-$version-mobile-android-$ABI_NAME"
+          mkdir -p dist/mobile-android
+          cp apps/notecraft-android/app/build/outputs/apk/release/app-release.apk "dist/mobile-android/$name.apk"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          ls -l dist/mobile-android
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          compression-level: 0
+          path: dist/mobile-android/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.tests
+        with:
+          name: android-test-reports
+          path: apps/notecraft-android/app/build/reports/tests/
+          if-no-files-found: ignore
