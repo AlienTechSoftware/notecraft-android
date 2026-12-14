@@ -106,10 +106,9 @@ jobs:
 
       - name: Build the Rust app (the desktop's android crate) for the ABI
         working-directory: .notecraft-desktop
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: |
           set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
           cargo ndk --target "$ABI" --platform 26 build --release --locked -p notecraft-android
           lib=target/$RUST_TARGET/release/libnotecraft_android.so
           [ -f "$lib" ] || { echo "::error::$lib was not built"; exit 1; }
