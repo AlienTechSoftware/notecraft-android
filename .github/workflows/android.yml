@@ -115,6 +115,11 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/apps/notecraft-android/app/src/main/jniLibs/$ABI"
           cp "$lib" "$GITHUB_WORKSPACE/apps/notecraft-android/app/src/main/jniLibs/$ABI/"
 
+      - name: Set up Gradle (caches its downloads between runs)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
       - name: Build the release APK with Gradle
         working-directory: apps/notecraft-android
         env:
@@ -122,10 +127,11 @@ jobs:
           NOTECRAFT_VERSION_CODE: "35"
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
+          # Maven Central and the Gradle plugin portal fail now and then on runners.
+          for attempt in 1 2 3 4 5; do
             if ./gradlew :app:assembleRelease --console=plain --stacktrace; then exit 0; fi
-            echo "Gradle failed (attempt $attempt); retrying in 30 seconds" >&2
-            sleep 30
+            echo "Gradle failed (attempt $attempt); retrying in 60 seconds" >&2
+            sleep 60
           done
           exit 1
 
