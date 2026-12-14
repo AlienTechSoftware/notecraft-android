@@ -120,7 +120,14 @@ jobs:
           set -euo pipefail
           tasks=(:app:assembleRelease)
           if [ "$UNIT_TESTS" = true ]; then tasks=(:app:testDebugUnitTest "${tasks[@]}"); fi
-          ./gradlew "${tasks[@]}" -Pnotecraft.abis="$ABI" --console=plain
+          # Plugin and dependency downloads from the runner's network fail now and then (seen as
+          # "could not resolve plugin artifact"); a second or third try normally works.
+          for attempt in 1 2 3; do
+            if ./gradlew "${tasks[@]}" -Pnotecraft.abis="$ABI" --console=plain; then exit 0; fi
+            echo "Gradle failed (attempt $attempt); retrying in 30 seconds" >&2
+            sleep 30
+          done
+          exit 1
 
       - name: Name the APK
         id: apk
