@@ -1,11 +1,15 @@
 <p align="center">
-  <img alt="NoteCraft for Android" src="assets/brand/notecraft-512.png" width="160">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
+    <img alt="NoteCraft for Android: the official Android version of NoteCraft. A clean-room OneNote recreation for local files and sync on your terms." src="assets/brand/notecraft-social-light.png" width="100%">
+  </picture>
 </p>
 
 <h1 align="center">NoteCraft for Android</h1>
 
 <p align="center">
-  A touch-optimized Android version of NoteCraft. A clean-room OneNote recreation for local files and sync on your terms.
+  <b>The official Android version of <a href="https://github.com/AlienTechSoftware/notecraft">NoteCraft</a>.</b><br>
+  A clean-room OneNote recreation for local files and sync on your terms, now on phones and tablets.
 </p>
 
 <p align="center">
@@ -25,7 +29,7 @@
 
 NoteCraft is a notebook app: notebooks, sections, pages, pictures and attachments are ordinary folders and files on your device. There is no NoteCraft server or account. Sync is your choice.
 
-This repository is the Android app. It is designed for touch first: large targets, native gestures, accessibility, and Android platform integration. It is not the desktop interface on a phone.
+This repository is the official Android app. It is designed for touch first and for tablets as well as phones: on a wide screen the notebooks, sections and pages sit side by side; on a phone they take one screen at a time. Native gestures, large targets, accessibility and Android platform integration come first. It is not the desktop interface on a phone.
 
 ## Status
 
@@ -51,6 +55,10 @@ cd apps/notecraft-android
 ```
 
 The APK is at `app/build/outputs/apk/release/`. Without `ANDROID_KEYSTORE` it is signed with the debug key.
+
+## Desktop and other platforms
+
+NoteCraft for desktop (Windows, macOS, Linux, FreeBSD) lives in [AlienTechSoftware/notecraft](https://github.com/AlienTechSoftware/notecraft). Both apps read and write the same notebook files.
 
 ## Related repositories
 

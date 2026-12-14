@@ -276,6 +276,7 @@ private fun SettingsScreen(vm: AppViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Version ${com.alientechsoftware.notecraft.BuildConfig.VERSION_NAME}", color = c.navText)
                 Text("Notebooks are folders of ordinary HTML and Markdown pages, kept in the notebooks folder.", color = c.muted)
+                Text("NoteCraft for Android is the official Android version of NoteCraft, made by AlienTech Software.", color = c.muted)
                 Text("NoteCraft is open source (MIT or Apache-2.0) and not affiliated with Microsoft.", color = c.muted, fontSize = 13.sp)
             }
         }
