@@ -1,7 +1,7 @@
 name: Android
 
 # Builds the NoteCraft for Android APKs for 64-bit ARM (arm64-v8a) and 32-bit ARM (armeabi-v7a)
-# phones, and runs the unit tests (Kotlin and Rust). The APKs are workflow artifacts.
+# phones, and for x86_64 emulators, and runs the unit tests (Kotlin and Rust). The APKs are workflow artifacts.
 # The release APKs are signed with the debug key unless ANDROID_KEYSTORE secrets are set, so
 # an APK from one run cannot update one from another run in place.
 
@@ -41,6 +41,10 @@ jobs:
           - name: arm32
             abi: armeabi-v7a
             rust-target: armv7-linux-androideabi
+            tests: false
+          - name: x86_64
+            abi: x86_64
+            rust-target: x86_64-linux-android
             tests: false
     env:
       ABI: ${{ matrix.abi }}
