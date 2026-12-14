@@ -13,9 +13,15 @@ out=smoke
 mkdir -p "$out"
 fail() { echo "SMOKE FAILED: $*" | tee -a "$out/report.txt"; adb logcat -d > "$out/logcat.txt" || true; exit 1; }
 
-adb wait-for-device
+# adb reports "offline" while the emulator is still starting: wait for it to come online, then for boot.
 for _ in $(seq 1 120); do
-  [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+  state=$(adb get-state 2>/dev/null || true)
+  [ "$state" = device ] && break
+  sleep 2
+done
+for _ in $(seq 1 120); do
+  booted=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+  [ "$booted" = 1 ] && break
   sleep 2
 done
 
