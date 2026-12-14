@@ -103,7 +103,12 @@ jobs:
 
       - name: Rust unit tests (host)
         if: matrix.tests
-        run: cargo test --workspace --locked
+        run: |
+          set -euo pipefail
+          # the desktop's file dialogs (notecraft-setup) build wayland-sys on Linux
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwayland-dev libxkbcommon-dev pkg-config
+          cargo test --workspace --locked
 
       - name: Build the release APK (and run the Kotlin unit tests once)
         working-directory: apps/notecraft-android
