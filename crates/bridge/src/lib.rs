@@ -23,6 +23,7 @@ pub mod ink;
 pub mod math;
 pub mod printout;
 pub mod storage;
+pub mod tree;
 pub mod welcome;
 
 use notecraft_engine::{Output, Session, output_json, params_from_json};

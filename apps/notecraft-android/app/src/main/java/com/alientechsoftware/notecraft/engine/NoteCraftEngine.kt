@@ -5,6 +5,7 @@ import com.alientechsoftware.notecraft.BuildConfig
 import com.alientechsoftware.notecraft.core.CoreException
 import com.alientechsoftware.notecraft.core.LinkTarget
 import com.alientechsoftware.notecraft.core.NoteCraftCore
+import com.alientechsoftware.notecraft.core.TreeIndex
 import java.io.File
 import org.json.JSONObject
 
@@ -32,9 +33,15 @@ class NoteCraftEngine private constructor(private val core: NoteCraftCore) {
      * away) is an error, not an empty list: the engine reads it as empty, and the app would take
      * every notebook for gone.
      */
+    /** The structure of the tree the last [tree] call read: which notebook holds a node, and its parent (Rust). */
+    var index: TreeIndex? = null
+        private set
+
     fun tree(): List<TreeNode> {
         if (File(notebooksFolder).list() == null) throw EngineException("The notebooks folder can't be read right now.")
-        return TreeNode.parseList(core.treeJson())
+        val json = core.treeJson()
+        index = TreeIndex(json)
+        return TreeNode.parseList(json)
     }
 
     fun refresh() = core.refresh()

@@ -61,6 +61,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val files = Dispatchers.IO.limitedParallelism(1)
 
     var tree by mutableStateOf<List<TreeNode>>(emptyList())
+
+    /** The tree's structure from the Rust side, read with [tree]. */
+    private var treeIndex: com.alientechsoftware.notecraft.core.TreeIndex? = null
         private set
     val stack = mutableStateListOf<Screen>(Screen.Nav)
     var loading by mutableStateOf(true)
@@ -208,6 +211,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // A listing that failed (the notebooks folder unreadable) keeps the last tree: nothing in
         // it is taken for gone, so the recent pages and the open page stay.
         tree = io { it.tree() } ?: return
+        treeIndex = engine?.index
         // What the columns show may have gone (deleted, or changed on disk): fall back.
         if (navNotebook?.let(::node) == null) navNotebook = null
         if (navFolder?.let(::node) == null) navFolder = navNotebook
@@ -224,10 +228,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun node(path: String): TreeNode? = tree.firstNotNullOfOrNull { it.find(path) }
 
     /** The notebook a node is in. */
-    fun notebookOf(path: String): TreeNode? = TreeNode.notebookOf(tree, path)
+    fun notebookOf(path: String): TreeNode? = treeIndex?.notebookOf(path)?.let(::node)
 
     /** The section a page is in, and the folders above it. */
-    fun parentOf(path: String): TreeNode? = TreeNode.parentOf(tree, path)
+    fun parentOf(path: String): TreeNode? = treeIndex?.parentOf(path)?.let(::node)
 
     /** The section a page belongs to (a subpage's section, not its parent page). */
     fun sectionOf(path: String): TreeNode? {
