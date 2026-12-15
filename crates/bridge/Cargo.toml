@@ -29,7 +29,7 @@ notecraft-math = { workspace = true }
 # Mermaid diagrams drawn as on the desktop (SVG), rasterised for the app, which draws no SVG.
 notecraft-diagram = { workspace = true }
 # The same resvg the desktop's image loading already locks (MIT or Apache-2.0, pure Rust).
-resvg = { version = "=0.45.1", default-features = false, features = ["text", "system-fonts"] }
+resvg = { workspace = true }
 # install_edition: the Welcome notebook, copied into the notebooks folder as on the desktop.
 serde_json = { workspace = true }
 zip = { workspace = true }
