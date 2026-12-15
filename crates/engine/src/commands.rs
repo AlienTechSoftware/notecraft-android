@@ -1829,7 +1829,7 @@ mod tests {
     }
 
     #[test]
-#[ignore = "needs desktop-repo files (docs, demo notebooks, OCR models, samples) that are not copied here; runs in the desktop repo"]
+    #[ignore = "needs desktop-repo files (docs, demo notebooks, OCR models, samples) that are not copied here; runs in the desktop repo"]
     fn commands_doc_matches_the_registry() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/commands.md");
         let want = commands_markdown();

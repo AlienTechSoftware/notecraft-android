@@ -344,7 +344,7 @@ mod tests {
     }
 
     #[test]
-#[ignore = "needs desktop-repo files (docs, demo notebooks, OCR models, samples) that are not copied here; runs in the desktop repo"]
+    #[ignore = "needs desktop-repo files (docs, demo notebooks, OCR models, samples) that are not copied here; runs in the desktop repo"]
     fn official_generated_demo_is_a_valid_payload_for_both_editions() {
         let payload = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook");
         validate_edition(&payload, "html").expect("official HTML edition is valid");

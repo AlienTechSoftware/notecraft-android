@@ -453,7 +453,7 @@ mod tests {
 
     /// The model files the website serves are the ones ATTRIBUTION.md records: same size, same SHA-256.
     #[test]
-#[ignore = "needs desktop-repo files (docs, demo notebooks, OCR models, samples) that are not copied here; runs in the desktop repo"]
+    #[ignore = "needs desktop-repo files (docs, demo notebooks, OCR models, samples) that are not copied here; runs in the desktop repo"]
     fn the_bundled_models_are_the_recorded_ones() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/models/ocr");
         for (name, size, sha) in [

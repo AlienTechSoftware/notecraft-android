@@ -403,7 +403,7 @@ mod tests {
     }
 
     #[test]
-#[ignore = "needs desktop-repo files (docs, demo notebooks, OCR models, samples) that are not copied here; runs in the desktop repo"]
+    #[ignore = "needs desktop-repo files (docs, demo notebooks, OCR models, samples) that are not copied here; runs in the desktop repo"]
     fn the_complete_official_demo_exports_without_changing_either_representation() {
         let t = TempDir::new("portable-demo");
         for format in ["html", "cmgfm"] {
