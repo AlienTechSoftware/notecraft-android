@@ -1,4 +1,4 @@
-# UniFFI bindings of the `notecraft_bridge` library, for the Kotlin app in mobile-ui/kotlin-android/app.
+# UniFFI bindings of the `notecraft_bridge` library, for the Kotlin app in apps/notecraft-android/app.
 
 [bindings.kotlin]
 package_name = "com.alientechsoftware.notecraft.core"

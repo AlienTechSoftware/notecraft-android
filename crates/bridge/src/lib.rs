@@ -1,9 +1,9 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 //! NoteCraft for Android, the Kotlin app's half in Rust.
 //!
-//! The app in `mobile-ui/kotlin-android/app` is Kotlin and Jetpack Compose. It reaches NoteCraft
+//! The app in `apps/notecraft-android/app` is Kotlin and Jetpack Compose. It reaches NoteCraft
 //! through this library, whose Kotlin bindings UniFFI generates at build time
-//! (`mobile-ui/kotlin-android/bindgen`). The library is thin on purpose: notebooks, sections and
+//! (`crates/bindgen`). The library is thin on purpose: notebooks, sections and
 //! pages are the store's, every action is an engine command (`run`), and a page goes to the app
 //! as the shared block model (`blocks`).
 //!

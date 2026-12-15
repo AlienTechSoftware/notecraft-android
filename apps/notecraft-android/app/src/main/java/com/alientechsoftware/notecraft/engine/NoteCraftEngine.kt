@@ -10,7 +10,7 @@ import java.io.File
 import org.json.JSONObject
 
 /**
- * The app's way into NoteCraft: the native session (mobile-ui/kotlin-android/bridge) behind plain Kotlin calls.
+ * The app's way into NoteCraft: the native session (crates/bridge) behind plain Kotlin calls.
  * Every call can be slow (it reads and writes files), so callers run it off the main thread.
  * A failure is a [EngineException] with a message for the person using the app.
  */

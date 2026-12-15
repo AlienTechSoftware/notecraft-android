@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The notebook tree and a page, as the bridge sends them (mobile-ui/kotlin-android/bridge/src/lib.rs and
+ * The notebook tree and a page, as the bridge sends them (crates/bridge/src/lib.rs and
  * blocks.rs say the shapes). Parsing is lenient: a missing field takes its default, so an older
  * or newer bridge never makes the app fail.
  */

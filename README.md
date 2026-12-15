@@ -38,23 +38,42 @@ Alpha. The Kotlin app and its Rust bridge build as APKs in CI (`.github/workflow
 ## Architecture
 
 - **UI:** Kotlin and Jetpack Compose, in `apps/notecraft-android/`.
-- **Engine:** Rust crates for the shared model, storage, formats, search and ink. These come from the desktop [notecraft](https://github.com/AlienTechSoftware/notecraft) repository as pinned dependencies, never as forked copies.
+- **Engine:** the Rust crates for the model, storage, formats, search, ink, OCR, maths and diagrams live in `crates/`. They were copied from the desktop [notecraft](https://github.com/AlienTechSoftware/notecraft) repository at commit `1919f68b`; [NOTICE](NOTICE) records the origin. Nothing is fetched from the desktop repository at build time. The Android app may diverge from desktop; fixes that should reach both are ported by hand.
 - **Assets:** fonts, the demo notebook, and the welcome notebook come from [notecraft-assets](https://github.com/AlienTechSoftware/notecraft-assets), pinned by commit and shipped in the app package. The app works offline.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the decisions and milestones.
 
 ## Build
 
-Requirements: JDK 21, the Android SDK (platform 37.0, NDK 29.0.14206865), `cargo-ndk`, and the Rust toolchain named in `rust-toolchain.toml`. Clone [notecraft-assets](https://github.com/AlienTechSoftware/notecraft-assets) to `.notecraft-assets/` (or set `NOTECRAFT_ASSETS`), then:
+Requirements:
+
+- JDK 21.
+- The Android SDK with platform 37.0 and NDK `29.0.14206865`.
+- `cargo-ndk` (`cargo install cargo-ndk --locked`).
+- The Rust toolchain named in `rust-toolchain.toml`, with the Android targets: `rustup target add aarch64-linux-android x86_64-linux-android`.
+
+Clone the assets once, at the pinned commit:
 
 ```sh
-rustup target add aarch64-linux-android
-cargo test --workspace --locked
+git clone https://github.com/AlienTechSoftware/notecraft-assets .notecraft-assets
+git -C .notecraft-assets checkout 21e0758
+```
+
+This puts them where the build looks for them, at the repository root in `.notecraft-assets/`. To keep them elsewhere, set `NOTECRAFT_ASSETS` to that folder instead.
+
+Then, from the repository root:
+
+```sh
+cargo test --workspace --locked        # the Rust engine and bridge tests
 cd apps/notecraft-android
 ./gradlew :app:testDebugUnitTest :app:assembleRelease -Pnotecraft.abis=arm64-v8a
 ```
 
+Gradle builds the native library itself: its `cargoBuild` task runs `cargo ndk` and copies `libnotecraft_bridge.so` into the app. You don't copy any `.so` by hand. The `jniLibs/` folder is generated and git-ignored.
+
 The APK is at `app/build/outputs/apk/release/`. Without `ANDROID_KEYSTORE` it is signed with the debug key.
+
+Some engine tests read desktop-only files (the demo notebooks, the OCR models, sample images). They are marked `#[ignore]` with the reason and run in the desktop repository.
 
 ## Desktop and other platforms
 
