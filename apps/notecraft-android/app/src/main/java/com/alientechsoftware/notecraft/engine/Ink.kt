@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * One stroke of a page's ink, as the bridge hands it over (`mobile-ui/kotlin-android/bridge/src/ink.rs`): the
+ * One stroke of a page's ink, as the bridge hands it over (`crates/bridge/src/ink.rs`): the
  * pen's readings, x, y and pressure in turn, in page points, and the outline to paint. The
  * desktop's own settings ([fountainFlipped], [brushTrim]: none or two distances, [group]) are
  * kept as they came, so a save here gives them back.

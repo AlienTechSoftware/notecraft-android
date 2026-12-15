@@ -9,8 +9,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// The Rust half of the app is the `notecraft-android-bridge` crate (bridge/), a member of
-// the NoteCraft cargo workspace two folders above this Gradle project (mobile-ui/kotlin-android).
+// The Rust half of the app is the `notecraft-android-bridge` crate (crates/bridge), a member of
+// the NoteCraft cargo workspace two folders above this Gradle project (apps/notecraft-android).
 val cargoWorkspaceDir: File = rootDir.parentFile.parentFile
 val rustAbis: List<String> =
     providers.gradleProperty("notecraft.abis").getOrElse("arm64-v8a,x86_64").split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -133,7 +133,7 @@ abstract class WelcomeAsset : DefaultTask() {
         ZipOutputStream(File(out, "welcome-to-notecraft.zip").outputStream().buffered()).use { zip ->
             for (edition in listOf("html", "cmgfm")) {
                 val base = File(demo, edition)
-                check(base.isDirectory) { "missing $base: run cargo xtask demo" }
+                check(base.isDirectory) { "missing $base: check the notecraft-assets checkout (NOTECRAFT_ASSETS)" }
                 base.walkTopDown().filter { it.isFile }.sortedBy { it.relativeTo(demo).invariantSeparatorsPath }.forEach { file ->
                     val entry = ZipEntry(file.relativeTo(demo).invariantSeparatorsPath)
                     entry.timeLocal = fixedTime
