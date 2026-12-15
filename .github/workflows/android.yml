@@ -2,8 +2,12 @@ name: Android
 
 # Builds the NoteCraft for Android APKs for 64-bit ARM (arm64-v8a) and 32-bit ARM (armeabi-v7a)
 # phones, and for x86_64 emulators, and runs the unit tests (Kotlin and Rust). The APKs are workflow artifacts.
-# The release APKs are signed with the debug key unless ANDROID_KEYSTORE secrets are set, so
-# an APK from one run cannot update one from another run in place.
+#
+# Signing, as in the desktop repository's packaging.yml: on a push to main or a manual run the
+# release APKs are signed with the release key when the ANDROID_KEYSTORE_BASE64 and
+# ANDROID_KEYSTORE_PASSWORD secrets exist (ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are
+# optional). Pull request builds never see the key and are signed with the debug key, so a PR
+# APK cannot update a release-signed one in place.
 
 on:
   push:
@@ -119,8 +123,26 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      - name: Write the release key, when there is one (not for pull requests)
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/notecraft-release.keystore"
+            echo "ANDROID_KEYSTORE=$RUNNER_TEMP/notecraft-release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 or ANDROID_KEYSTORE_PASSWORD secret: the APK is signed with the debug key."
+          fi
+
       - name: Build the release APK (and run the Kotlin unit tests once)
         working-directory: apps/notecraft-android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: |
           set -euo pipefail
           tasks=(:app:assembleRelease)
@@ -145,6 +167,9 @@ jobs:
           cp apps/notecraft-android/app/build/outputs/apk/release/app-release.apk "dist/mobile-android/$name.apk"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           ls -l dist/mobile-android
+          # Which key signed it: the release key's certificate, or "Android Debug".
+          build_tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "${build_tools}apksigner" verify --print-certs "dist/mobile-android/$name.apk" | grep -E "certificate DN|certificate SHA-256"
 
       - uses: actions/upload-artifact@v4
         with:
