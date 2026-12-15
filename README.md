@@ -56,7 +56,7 @@ Clone the assets once, at the pinned commit:
 
 ```sh
 git clone https://github.com/AlienTechSoftware/notecraft-assets .notecraft-assets
-git -C .notecraft-assets checkout ecfaf1e
+git -C .notecraft-assets checkout d2942b9
 ```
 
 This puts them where the build looks for them, at the repository root in `.notecraft-assets/`. To keep them elsewhere, set `NOTECRAFT_ASSETS` to that folder instead.
