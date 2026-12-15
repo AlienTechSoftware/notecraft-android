@@ -1,0 +1,14 @@
+[package]
+name = "notecraft-setup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "NoteCraft installation setup helper: installs the Welcome notebook editions. Library only; copied from AlienTechSoftware/notecraft (see NOTICE)"
+
+[dependencies]
+notecraft-store = { workspace = true }
+
+[lints]
+workspace = true

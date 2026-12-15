@@ -17,6 +17,7 @@ crate-type = ["cdylib", "lib"]
 workspace = true
 
 [dependencies]
+notecraft-setup = { workspace = true }
 notecraft-model = { workspace = true }
 notecraft-formats = { workspace = true }
 notecraft-store = { workspace = true }
@@ -30,7 +31,6 @@ notecraft-diagram = { workspace = true }
 # The same resvg the desktop's image loading already locks (MIT or Apache-2.0, pure Rust).
 resvg = { version = "=0.45.1", default-features = false, features = ["text", "system-fonts"] }
 # install_edition: the Welcome notebook, copied into the notebooks folder as on the desktop.
-notecraft-setup = { workspace = true }
 serde_json = { workspace = true }
 zip = { workspace = true }
 log = { workspace = true }

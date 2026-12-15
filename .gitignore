@@ -1,2 +1,3 @@
 /target/
 /.notecraft-assets/
+/apps/notecraft-android/app/src/main/jniLibs/

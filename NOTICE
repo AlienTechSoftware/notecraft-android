@@ -3,6 +3,25 @@ Copyright (c) 2026 AlienTech Software and the NoteCraft contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
 
+Copied source code
+
+The Rust engine crates in crates/ were copied from the desktop NoteCraft repository:
+
+  Source:  https://github.com/AlienTechSoftware/notecraft
+  Commit:  1919f68bfc5e49f98304b7b6107a7f005b7f0c82 (main, version 0.0.35)
+  License: MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE)
+
+Copied: crates/model, formats, store, search, ink, engine, ocr, voice-core, math, diagram,
+and setup (the library half of apps/notecraft-setup/src/lib.rs; the desktop setup program is
+not copied).
+
+Not copied, because the Android app does not use them: the desktop UI (ui-egui), the desktop
+applications, and the crates for MCP, OneNote import, proofing, text, input language, voice
+runtime and the update check.
+
+This Android app is not a fork that stays in step with the desktop. Fixes that should reach both
+are ported by hand, with a reference to the desktop commit they came from.
+
 Third-party material
 
 This product bundles third-party material under its own licenses. The per-file list (what it
