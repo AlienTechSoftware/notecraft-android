@@ -21,7 +21,7 @@ default-members = ["crates/bridge"]
 # repository from AlienTechSoftware/notecraft (see NOTICE), so Android developers can read, change
 # and test all of it here.
 [workspace.package]
-version = "0.0.35"
+version = "0.0.38"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
