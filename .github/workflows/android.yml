@@ -162,20 +162,20 @@ jobs:
           set -euo pipefail
           version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
           [ -n "$version" ] || { echo "::error::no [workspace.package] version in Cargo.toml"; exit 1; }
-          name="notecraft-$version-mobile-android-$ABI_NAME"
-          mkdir -p dist/mobile-android
-          cp apps/notecraft-android/app/build/outputs/apk/release/app-release.apk "dist/mobile-android/$name.apk"
+          name="notecraft-$version-android-$ABI_NAME"
+          mkdir -p dist/android
+          cp apps/notecraft-android/app/build/outputs/apk/release/app-release.apk "dist/android/$name.apk"
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          ls -l dist/mobile-android
+          ls -l dist/android
           # Which key signed it: the release key's certificate, or "Android Debug".
           build_tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
-          "${build_tools}apksigner" verify --print-certs "dist/mobile-android/$name.apk" | grep -E "certificate DN|certificate SHA-256"
+          "${build_tools}apksigner" verify --print-certs "dist/android/$name.apk" | grep -E "certificate DN|certificate SHA-256"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.apk.outputs.name }}
           compression-level: 0
-          path: dist/mobile-android/*.apk
+          path: dist/android/*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
