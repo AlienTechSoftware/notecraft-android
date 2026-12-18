@@ -116,10 +116,27 @@ abstract class UniffiBindgen : DefaultTask() {
  * The Welcome notebook asset: both generated editions (docs/demo/DemoNotebook/html and cmgfm)
  * in one zip, `welcome-to-notecraft.zip`, the same asset android/build.sh packs for the egui
  * shell. Entries are sorted and dated alike, so the same notebook packs to the same bytes.
+ *
+ * The welcome page names the version the notebook was generated for ("Welcome to NoteCraft
+ * (Ver 0.0.35)"), which is the version of the notecraft-assets snapshot, not of this app. The
+ * desktop regenerates the notebook at each version bump; here that one page is stamped with the
+ * app's version as it is packed, so the Welcome notebook always names the version installed.
  */
 abstract class WelcomeAsset : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val demoDir: DirectoryProperty
+    @get:Input abstract val versionName: Property<String>
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    /** The welcome page of each edition, with the generated version replaced by the app's. */
+    private fun stamped(file: File, relative: String): ByteArray {
+        val bytes = file.readBytes()
+        if (!Regex("""^(html|cmgfm)/00-start/welcome/index\.(html|md)$""").matches(relative)) return bytes
+        val text = bytes.toString(Charsets.UTF_8)
+        val generated = Regex("""\(Ver ([0-9][0-9A-Za-z.+-]*)\)""").find(text)?.groupValues?.get(1)
+            ?: throw GradleException("$relative no longer says \"(Ver <version>)\": update WelcomeAsset in app/build.gradle.kts")
+        val version = versionName.get()
+        return text.replace("(Ver $generated)", "(Ver $version)").replace("NoteCraft $generated.", "NoteCraft $version.").toByteArray(Charsets.UTF_8)
+    }
 
     @TaskAction
     fun pack() {
@@ -135,10 +152,11 @@ abstract class WelcomeAsset : DefaultTask() {
                 val base = File(demo, edition)
                 check(base.isDirectory) { "missing $base: check the notecraft-assets checkout (NOTECRAFT_ASSETS)" }
                 base.walkTopDown().filter { it.isFile }.sortedBy { it.relativeTo(demo).invariantSeparatorsPath }.forEach { file ->
-                    val entry = ZipEntry(file.relativeTo(demo).invariantSeparatorsPath)
+                    val relative = file.relativeTo(demo).invariantSeparatorsPath
+                    val entry = ZipEntry(relative)
                     entry.timeLocal = fixedTime
                     zip.putNextEntry(entry)
-                    file.inputStream().use { it.copyTo(zip) }
+                    zip.write(stamped(file, relative))
                     zip.closeEntry()
                 }
             }
@@ -239,6 +257,7 @@ androidComponents {
         }
         val welcome = tasks.register<WelcomeAsset>("welcomeAsset$name") {
             demoDir.set(File(assetsDir, "shared/demo-notebook/DemoNotebook"))
+            versionName.set(appVersion)
         }
         val res = tasks.register<NoteCraftResources>("noteCraftResources$name") {
             // the app icon, as android/build.sh gives the egui build
