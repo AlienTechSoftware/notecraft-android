@@ -698,22 +698,28 @@ private fun Modifier.paper(paper: String, c: Chrome): Modifier {
 private fun PageHeader(ed: PageEditor, onEdit: () -> Unit) {
     val c = LocalChrome.current
     val dateIndex = ed.dateBlock()
+    // Next, or Enter on a hardware keyboard: on to the first text of the page.
+    val toBody = {
+        val first = ed.blocks.indices.firstOrNull { it != dateIndex && ed.blocks[it].isText }
+        ed.pendingFocus = (first ?: ed.appendParagraph()) to 0
+    }
     Column(Modifier.padding(start = 42.dp, top = 50.dp, end = 12.dp).widthIn(max = 336.dp).fillMaxWidth()) {
+        // A long title wraps onto more lines rather than being cut off at the page's width; it
+        // stays one line of text, so a line break typed into it moves on to the page instead.
         BasicTextField(
             value = ed.title,
             onValueChange = {
-                ed.title = it.replace("\n", " ")
+                val broken = '\n' in it
+                ed.title = it.replace("\n", " ").let { t -> if (broken) t.trimEnd() else t }
                 onEdit()
+                if (broken) toBody()
             },
             readOnly = !ed.editable,
-            singleLine = true,
+            singleLine = false,
             textStyle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Light, color = c.pageText),
             cursorBrush = SolidColor(c.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-            keyboardActions = KeyboardActions(onNext = {
-                val first = ed.blocks.indices.firstOrNull { it != dateIndex && ed.blocks[it].isText }
-                ed.pendingFocus = (first ?: ed.appendParagraph()) to 0
-            }),
+            keyboardActions = KeyboardActions(onNext = { toBody() }),
             modifier = Modifier.fillMaxWidth().padding(start = 15.dp, end = 4.dp, bottom = 2.dp).onFocusChanged {
                 if (it.isFocused) {
                     ed.caretIn = false
