@@ -27,7 +27,7 @@ env:
   CARGO_INCREMENTAL: "0"
   # The notecraft-assets commit the build uses (Welcome notebook, KaTeX faces, shared fonts).
   # Bump it in its own change, together with the desktop pin in Cargo.toml when that moves.
-  NOTECRAFT_ASSETS_REF: "d2942b9c0986e54f781bcb96bc8aa168b68424e5"
+  NOTECRAFT_ASSETS_REF: "2edf421d624ea6cc01ac81756a3316b40565ac60"
 
 jobs:
   apk:
