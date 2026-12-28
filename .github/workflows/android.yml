@@ -17,12 +17,12 @@ on:
   workflow_dispatch:
     # Reused by release.yml to build the signed release APKs.
     workflow_call:
-    inputs:
-      release:
-        description: "Called by release.yml: never cancel this build in progress"
-        required: false
-        type: boolean
-        default: false
+        inputs:
+        release:
+          description: "Called by release.yml: never cancel this build in progress"
+          required: false
+          type: boolean
+          default: false
 
 permissions:
   contents: read
