@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <sub>Join our community on <a href="https://discord.gg/KZfCj8SDr">NoteCraft Discord</a>. NoteCraft is an independent, third-party open-source project. It is not affiliated with, endorsed by or sponsored by Microsoft, ArtCraft, <a href="https://getartcraft.com/">getartcraft.com</a> or the ArtCraft Discord.</sub>
+  <sub>Join our community on <a href="https://discord.gg/63P7scMPyt">NoteCraft Discord</a>. NoteCraft is an independent, third-party open-source project. It is not affiliated with, endorsed by or sponsored by Microsoft, ArtCraft, <a href="https://getartcraft.com/">getartcraft.com</a> or the ArtCraft Discord.</sub>
 </p>
 
 ---
