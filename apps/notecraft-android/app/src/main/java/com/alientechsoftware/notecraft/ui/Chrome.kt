@@ -1,5 +1,7 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.compose.ui.res.stringResource
+import com.alientechsoftware.notecraft.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -130,7 +132,7 @@ fun BarIcon(icon: ImageVector, label: String, enabled: Boolean = true, modifier:
 fun BarMenu(items: List<Pair<String, () -> Unit>>, enabled: (String) -> Boolean = { true }) {
     var open by remember { mutableStateOf(false) }
     Box {
-        BarIcon(NoteIcons.More, "More options") { open = true }
+        BarIcon(NoteIcons.More, stringResource(R.string.more_options)) { open = true }
         AppMenu(open, onDismiss = { open = false }) {
             for ((label, action) in items) MenuText(label, enabled = enabled(label)) { open = false; action() }
         }
@@ -307,7 +309,7 @@ fun NameDialog(
     confirm: String,
     onDone: (String) -> Unit,
     onDismiss: () -> Unit,
-    check: (String) -> String? = ::nameProblem,
+    check: (String) -> Int? = ::nameProblem,
 ) {
     var text by remember { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
@@ -325,7 +327,7 @@ fun NameDialog(
         Column {
             UnderlinedField(text, { text = it }, label, Modifier.focusRequester(focus), onDone = ok)
             if (problem != null) {
-                Text(problem, color = if (LocalChrome.current.dark) Color(0xFFFF8A80) else Color(0xFFC62828), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                Text(stringResource(problem, NAME_FORBIDDEN.toList().joinToString(" ")), color = if (LocalChrome.current.dark) Color(0xFFFF8A80) else Color(0xFFC62828), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }
@@ -335,15 +337,15 @@ fun NameDialog(
 const val NAME_FORBIDDEN = "\\/#&?*:<>|\"%"
 
 /**
- * What is wrong with a notebook, section or section group name, or null when it is fine: after
+ * What is wrong with a notebook, section or section group name (a string resource), or null when it is fine: after
  * trimming it must not be empty, hold any of [NAME_FORBIDDEN], or start or end with a dot.
  */
-fun nameProblem(name: String): String? {
+fun nameProblem(name: String): Int? {
     val t = name.trim()
     return when {
-        t.isEmpty() -> "Type a name."
-        t.any { it in NAME_FORBIDDEN } -> "Names can't use ${NAME_FORBIDDEN.toList().joinToString(" ")}"
-        t.startsWith('.') || t.endsWith('.') -> "A name can't start or end with a dot."
+        t.isEmpty() -> R.string.name_empty
+        t.any { it in NAME_FORBIDDEN } -> R.string.name_forbidden
+        t.startsWith('.') || t.endsWith('.') -> R.string.name_dot
         else -> null
     }
 }
@@ -432,7 +434,7 @@ fun AppDialog(
     onDismiss: () -> Unit,
     confirm: String,
     confirmEnabled: Boolean = true,
-    dismiss: String? = "Cancel",
+    dismiss: String? = stringResource(R.string.cancel),
     onConfirm: () -> Unit,
     content: @Composable () -> Unit,
 ) {

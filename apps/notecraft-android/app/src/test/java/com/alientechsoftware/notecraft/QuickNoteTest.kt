@@ -1,5 +1,6 @@
 package com.alientechsoftware.notecraft
 
+import com.alientechsoftware.notecraft.R
 import com.alientechsoftware.notecraft.engine.Block
 import com.alientechsoftware.notecraft.engine.PageDoc
 import com.alientechsoftware.notecraft.ui.PageEditor
@@ -26,7 +27,7 @@ class QuickNoteTest {
         }
         assertNull(quickNoteFor("android.intent.action.MAIN"))
         assertNull(quickNoteFor(null))
-        assertEquals(listOf("Note", "List", "Photo", "Audio"), QuickNote.entries.map { it.label })
+        assertEquals(listOf(R.string.quick_note, R.string.quick_list, R.string.quick_photo, R.string.quick_audio), QuickNote.entries.map { it.label })
     }
 
     @Test

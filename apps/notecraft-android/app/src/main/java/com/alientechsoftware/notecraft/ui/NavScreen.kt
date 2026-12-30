@@ -1,5 +1,7 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.compose.ui.res.stringResource
+import com.alientechsoftware.notecraft.R
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -105,16 +107,17 @@ private fun NavColumns(vm: AppViewModel) {
         if (held != null) {
             ActionBar(vm, held) { dialog = it }
         } else {
-            TopBar("NoteCraft") {
-                BarIcon(NoteIcons.Search, "Search") { vm.open(Screen.Search) }
+            TopBar(stringResource(R.string.app_name)) {
+                BarIcon(NoteIcons.Search, stringResource(R.string.search)) { vm.open(Screen.Search) }
+                val newGroup = stringResource(R.string.new_section_group)
                 BarMenu(
                     listOf(
-                        "New section group" to { dialog = NavDialog.NewGroup },
-                        "Refresh" to { vm.refresh() },
-                        "Settings" to { vm.open(Screen.Settings) },
+                        newGroup to { dialog = NavDialog.NewGroup },
+                        stringResource(R.string.refresh) to { vm.refresh() },
+                        stringResource(R.string.settings) to { vm.open(Screen.Settings) },
                     ),
                     // A section group goes in the open notebook: with none open there is nowhere to put it.
-                    enabled = { it != "New section group" || vm.navNotebook != null },
+                    enabled = { it != newGroup || vm.navNotebook != null },
                 )
             }
         }
@@ -149,34 +152,43 @@ private fun NavColumns(vm: AppViewModel) {
 @Composable
 private fun ActionBar(vm: AppViewModel, node: TreeNode, onDialog: (NavDialog) -> Unit) {
     val context = LocalContext.current
-    val kind = when {
-        node.isNotebook -> "notebook"
-        node.isGroup -> "section group"
-        node.isSection -> "section"
-        else -> "page"
-    }
+    val delete = stringResource(
+        when {
+            node.isGroup -> R.string.delete_section_group
+            node.isSection -> R.string.delete_section
+            else -> R.string.delete_page
+        },
+    )
+    val rename = stringResource(
+        when {
+            node.isNotebook -> R.string.rename_notebook
+            node.isGroup -> R.string.rename_section_group
+            node.isSection -> R.string.rename_section
+            else -> R.string.rename_page
+        },
+    )
     // The bar names nothing: the held row is marked in its column.
-    TopBar("", navIcon = NoteIcons.Close, navLabel = "Done", onNav = { vm.selection = null }) {
-        if (!node.isNotebook) BarIcon(NoteIcons.Trash, "Delete $kind") { onDialog(NavDialog.Delete(node)) }
-        if (node.isPage) BarIcon(NoteIcons.CopyMove, "Copy or move page") { onDialog(NavDialog.CopyMove(node)) }
-        if (!node.isPage) BarIcon(NoteIcons.RenameBox, "Rename $kind") { onDialog(NavDialog.Rename(node)) }
+    TopBar("", navIcon = NoteIcons.Close, navLabel = stringResource(R.string.done), onNav = { vm.selection = null }) {
+        if (!node.isNotebook) BarIcon(NoteIcons.Trash, delete) { onDialog(NavDialog.Delete(node)) }
+        if (node.isPage) BarIcon(NoteIcons.CopyMove, stringResource(R.string.copy_or_move_page)) { onDialog(NavDialog.CopyMove(node)) }
+        if (!node.isPage) BarIcon(NoteIcons.RenameBox, rename) { onDialog(NavDialog.Rename(node)) }
         val more = buildList<Pair<String, () -> Unit>> {
-            if (node.isPage) add("Rename page" to { onDialog(NavDialog.Rename(node)) })
-            if (!node.isPage) add("Colour" to { onDialog(NavDialog.Colour(node)) })
+            if (node.isPage) add(rename to { onDialog(NavDialog.Rename(node)) })
+            if (!node.isPage) add(stringResource(R.string.colour) to { onDialog(NavDialog.Colour(node)) })
             if (!node.isNotebook) {
-                add("Move up" to { vm.moveUp(node.path, true) })
-                add("Move down" to { vm.moveUp(node.path, false) })
+                add(stringResource(R.string.move_up) to { vm.moveUp(node.path, true) })
+                add(stringResource(R.string.move_down) to { vm.moveUp(node.path, false) })
             }
             if (node.isPage) {
-                add("Make subpage" to { vm.demote(node.path, true) })
-                add("Promote subpage" to { vm.demote(node.path, false) })
+                add(stringResource(R.string.make_subpage) to { vm.demote(node.path, true) })
+                add(stringResource(R.string.promote_subpage) to { vm.demote(node.path, false) })
             }
-            if (node.isNotebook) add("Close notebook" to { vm.delete(node) })
-            if (node.isSection && node.path != vm.defaultSection) add("Set as default" to { vm.setDefault(node) })
+            if (node.isNotebook) add(stringResource(R.string.close_notebook) to { vm.delete(node) })
+            if (node.isSection && node.path != vm.defaultSection) add(stringResource(R.string.set_as_default) to { vm.setDefault(node) })
             if (node.isPage || node.isSection) {
-                add("Add to Home screen" to {
+                add(stringResource(R.string.add_to_home) to {
                     vm.selection = null
-                    if (!pinToHome(context, node)) vm.message = "This home screen does not take shortcuts."
+                    if (!pinToHome(context, node)) vm.say(R.string.no_home_shortcuts)
                 })
             }
         }
@@ -347,7 +359,7 @@ private fun NotebooksColumn(vm: AppViewModel, modifier: Modifier, narrow: Boolea
                 val on = !narrow && vm.navNotebook == null
                 NavRow(selected = on, held = false, height = height, rest = rest, onClick = vm::showRecent, onLongClick = null) {
                     NavIcon(NoteIcons.Clock, c.accent)
-                    RowText("Recent Pages", bold = on, modifier = Modifier.padding(end = 8.dp))
+                    RowText(stringResource(R.string.recent_pages), bold = on, modifier = Modifier.padding(end = 8.dp))
                 }
             }
             itemsIndexed(vm.tree, key = { _, n -> n.path }) { i, nb ->
@@ -360,11 +372,11 @@ private fun NotebooksColumn(vm: AppViewModel, modifier: Modifier, narrow: Boolea
             }
             item {
                 Box(Modifier.fillMaxWidth().height(height).background(rest).clickable(role = Role.Button) { onDialog(NavDialog.MoreNotebooks) }.padding(start = 16.dp), contentAlignment = Alignment.CenterStart) {
-                    Text("More Notebooks", color = c.accent, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.more_notebooks), color = c.accent, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-        AddButton("Notebook") { onDialog(NavDialog.NewNotebook) }
+        AddButton(stringResource(R.string.notebook)) { onDialog(NavDialog.NewNotebook) }
     }
 }
 
@@ -384,12 +396,12 @@ private fun SectionsColumn(vm: AppViewModel, modifier: Modifier, narrow: Boolean
     Column(modifier) {
         LazyColumn(Modifier.weight(1f)) {
             if (narrow) {
-                item { SmallHeading("SECTIONS") }
+                item { SmallHeading(stringResource(R.string.sections).uppercase()) }
             } else if (inGroup) {
                 item {
                     NavRow(selected = false, held = false, onClick = { vm.back() }, onLongClick = null) {
                         Box(Modifier.width(36.dp), contentAlignment = Alignment.Center) {
-                            Icon(NoteIcons.Back, contentDescription = "Back", tint = c.accent, modifier = Modifier.size(22.dp))
+                            Icon(NoteIcons.Back, contentDescription = stringResource(R.string.back), tint = c.accent, modifier = Modifier.size(22.dp))
                         }
                         RowText(folder.title, bold = true, modifier = Modifier.padding(end = 8.dp))
                     }
@@ -404,7 +416,7 @@ private fun SectionsColumn(vm: AppViewModel, modifier: Modifier, narrow: Boolean
                 }, onLongClick = { vm.selection = node }) {
                     if (node.isGroup) {
                         Box(Modifier.width(39.dp), contentAlignment = Alignment.Center) {
-                            Icon(NoteIcons.Folder, contentDescription = "Section group", tint = colour, modifier = Modifier.size(22.dp))
+                            Icon(NoteIcons.Folder, contentDescription = stringResource(R.string.section_group), tint = colour, modifier = Modifier.size(22.dp))
                         }
                     } else {
                         Spacer(Modifier.width(13.dp))
@@ -417,7 +429,7 @@ private fun SectionsColumn(vm: AppViewModel, modifier: Modifier, narrow: Boolean
                 }
             }
         }
-        AddButton("Section", enabled = vm.navNotebook != null) { onDialog(NavDialog.NewSection) }
+        AddButton(stringResource(R.string.section), enabled = vm.navNotebook != null) { onDialog(NavDialog.NewSection) }
     }
 }
 
@@ -432,11 +444,11 @@ private fun PagesColumn(vm: AppViewModel, modifier: Modifier) {
                 val on = page.path == open
                 NavRow(on, held = vm.selection?.path == page.path, dragNode = page, dragged = true, onClick = { vm.openPage(page.path, fromRecent = false) }, onLongClick = { vm.selection = page }) {
                     Spacer(Modifier.width(16.dp + 16.dp * depth))
-                    RowText(page.title.ifBlank { "Untitled page" }, bold = on, modifier = Modifier.padding(end = 8.dp))
+                    RowText(page.title.ifBlank { stringResource(R.string.untitled_page) }, bold = on, modifier = Modifier.padding(end = 8.dp))
                 }
             }
         }
-        AddButton("Page", enabled = section != null) { vm.createPage() }
+        AddButton(stringResource(R.string.page), enabled = section != null) { vm.createPage() }
     }
 }
 
@@ -450,20 +462,20 @@ private fun RecentColumn(vm: AppViewModel, modifier: Modifier, narrow: Boolean =
                 items(vm.recent, key = { it }) { path ->
                     val page = vm.node(path) ?: return@items
                     val place = listOfNotNull(vm.notebookOf(path)?.title, vm.sectionOf(path)?.title).joinToString(" >> ")
-                    RecentRow(page.title.ifBlank { "Untitled page" }, place, held = vm.selection?.path == path, onClick = { vm.openPage(path, fromRecent = true) }, onLongClick = { vm.selection = page })
+                    RecentRow(page.title.ifBlank { stringResource(R.string.untitled_page) }, place, held = vm.selection?.path == path, onClick = { vm.openPage(path, fromRecent = true) }, onLongClick = { vm.selection = page })
                 }
             }
-            AddButton("Page") { vm.createPage() }
+            AddButton(stringResource(R.string.page)) { vm.createPage() }
             return@Column
         }
-        Banner("Recent Pages")
+        Banner(stringResource(R.string.recent_pages))
         LazyColumn(Modifier.weight(1f)) {
             items(vm.recent, key = { it }) { path ->
                 val page = vm.node(path) ?: return@items
                 val section = vm.sectionOf(path)
                 val sectionIndex = section?.let { s -> vm.parentOf(s.path)?.children?.indexOf(s) } ?: 0
                 PageHitRow(
-                    title = page.title.ifBlank { "Untitled page" },
+                    title = page.title.ifBlank { stringResource(R.string.untitled_page) },
                     query = "",
                     place = listOfNotNull(section?.title, vm.notebookOf(path)?.title).joinToString(" · "),
                     colour = NoteColors.of(section?.color, sectionIndex, c.dark),
@@ -474,7 +486,7 @@ private fun RecentColumn(vm: AppViewModel, modifier: Modifier, narrow: Boolean =
                 )
             }
         }
-        AddButton("Page") { vm.createPage() }
+        AddButton(stringResource(R.string.page)) { vm.createPage() }
     }
 }
 
@@ -532,7 +544,7 @@ private fun Peek(vm: AppViewModel, modifier: Modifier) {
     val c = LocalChrome.current
     val last = vm.lastPage
     Box(
-        modifier.background(c.page).then(if (last != null) Modifier.clickable(onClickLabel = "Back to the page") { vm.openPage(last, fromRecent = vm.fromRecent) } else Modifier),
+        modifier.background(c.page).then(if (last != null) Modifier.clickable(onClickLabel = stringResource(R.string.back_to_page)) { vm.openPage(last, fromRecent = vm.fromRecent) } else Modifier),
     )
 }
 
@@ -540,34 +552,33 @@ private fun Peek(vm: AppViewModel, modifier: Modifier) {
 private fun NavDialogs(vm: AppViewModel, dialog: NavDialog?, close: () -> Unit) {
     when (dialog) {
         null -> {}
-        NavDialog.NewNotebook -> NameDialog("Create a new notebook", "Notebook name", "", "Create", vm::createNotebook, close)
-        NavDialog.NewSection -> NameDialog("Create a new section", "Section name", "", "Create", vm::createSection, close)
-        NavDialog.NewGroup -> NameDialog("Create a new section group", "Section group name", "", "Create", vm::createGroup, close)
+        NavDialog.NewNotebook -> NameDialog(stringResource(R.string.new_notebook_title), stringResource(R.string.notebook_name), "", stringResource(R.string.create), vm::createNotebook, close)
+        NavDialog.NewSection -> NameDialog(stringResource(R.string.new_section_title), stringResource(R.string.section_name), "", stringResource(R.string.create), vm::createSection, close)
+        NavDialog.NewGroup -> NameDialog(stringResource(R.string.new_section_group_title), stringResource(R.string.section_group_name), "", stringResource(R.string.create), vm::createGroup, close)
         is NavDialog.Rename -> {
-            val what = when {
-                dialog.node.isNotebook -> "notebook"
-                dialog.node.isGroup -> "section group"
-                dialog.node.isSection -> "section"
-                else -> "page"
+            val (title, label) = when {
+                dialog.node.isNotebook -> R.string.rename_notebook to R.string.notebook_name
+                dialog.node.isGroup -> R.string.rename_section_group to R.string.section_group_name
+                dialog.node.isSection -> R.string.rename_section to R.string.section_name
+                else -> R.string.rename_page to R.string.page_name
             }
             // a page's title is free text; the other names follow the name rules
             NameDialog(
-                "Rename $what", "${what.replaceFirstChar { it.uppercase() }} name", dialog.node.title, "Rename", { vm.rename(dialog.node.path, it) }, close,
+                stringResource(title), stringResource(label), dialog.node.title, stringResource(R.string.rename), { vm.rename(dialog.node.path, it) }, close,
                 check = if (dialog.node.isPage) { _ -> null } else ::nameProblem,
             )
         }
         is NavDialog.Colour -> ColourDialog(onPick = { vm.recolor(dialog.node.path, it) }, onDismiss = close)
         is NavDialog.CopyMove -> CopyMoveDialog(vm.tree, dialog.node, onDone = { to, move -> vm.copyOrMove(dialog.node, to, move) }, onDismiss = close)
         is NavDialog.Delete -> {
-            val what = if (dialog.node.isPage) "page" else if (dialog.node.isGroup) "section group" else "section"
             AppDialog(
-                title = "Delete $what?",
+                title = stringResource(if (dialog.node.isPage) R.string.delete_page_title else if (dialog.node.isGroup) R.string.delete_section_group_title else R.string.delete_section_title),
                 onDismiss = close,
-                confirm = "Delete",
+                confirm = stringResource(R.string.delete),
                 onConfirm = { vm.delete(dialog.node); close() },
             ) {
                 Text(
-                    "\"${dialog.node.title.ifBlank { "Untitled page" }}\" goes to the notebook's recycle bin, where it can be brought back from the desktop app.",
+                    stringResource(R.string.delete_node_body, dialog.node.title.ifBlank { stringResource(R.string.untitled_page) }),
                     color = LocalChrome.current.navText,
                 )
             }
@@ -582,7 +593,7 @@ private fun MoreNotebooksDialog(vm: AppViewModel, close: () -> Unit) {
     val c = LocalChrome.current
     // Read off the main thread; null until it is.
     val closed by produceState<List<String>?>(null) { value = vm.closedNotebooks() }
-    AppDialog(title = "More notebooks", onDismiss = close, confirm = "Close", dismiss = null, onConfirm = close) {
+    AppDialog(title = stringResource(R.string.more_notebooks_title), onDismiss = close, confirm = stringResource(R.string.close), dismiss = null, onConfirm = close) {
         // Scrolls when there are more closed notebooks than the dialog has room for.
         Column(Modifier.verticalScroll(rememberScrollState())) {
             for (path in closed.orEmpty()) {
@@ -593,11 +604,11 @@ private fun MoreNotebooksDialog(vm: AppViewModel, close: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().clickable { vm.reopenNotebook(path); close() }.padding(vertical = 12.dp),
                 )
             }
-            if (closed?.isEmpty() == true) Text("Every notebook in the notebooks folder is open.", color = c.muted, modifier = Modifier.padding(bottom = 8.dp))
-            Text("Add the Welcome notebook", color = c.accent, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            if (closed?.isEmpty() == true) Text(stringResource(R.string.all_notebooks_open), color = c.muted, modifier = Modifier.padding(bottom = 8.dp))
+            Text(stringResource(R.string.add_welcome), color = c.accent, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             Row {
-                TextButton(onClick = { vm.addWelcome("html"); close() }) { Text("AS HTML", color = c.accent) }
-                TextButton(onClick = { vm.addWelcome("cmgfm"); close() }) { Text("AS MARKDOWN", color = c.accent) }
+                TextButton(onClick = { vm.addWelcome("html"); close() }) { Text(stringResource(R.string.as_html).uppercase(), color = c.accent) }
+                TextButton(onClick = { vm.addWelcome("cmgfm"); close() }) { Text(stringResource(R.string.as_markdown).uppercase(), color = c.accent) }
             }
         }
     }
@@ -606,7 +617,7 @@ private fun MoreNotebooksDialog(vm: AppViewModel, close: () -> Unit) {
 @Composable
 fun ColourDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val c = LocalChrome.current
-    AppDialog(title = "Colour", onDismiss = onDismiss, confirm = "No colour", onConfirm = { onPick("none"); onDismiss() }) {
+    AppDialog(title = stringResource(R.string.colour), onDismiss = onDismiss, confirm = stringResource(R.string.no_colour), onConfirm = { onPick("none"); onDismiss() }) {
         Column {
             for (row in NoteColors.names.chunked(5)) {
                 Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -649,11 +660,11 @@ fun CopyMoveDialog(
         onDismissRequest = onDismiss,
         containerColor = if (c.dark) Color(0xFF2B2B2B) else Color.White,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
-        title = { Text(if (organize) "Organize" else "Copy or move page", fontSize = 20.sp, fontWeight = FontWeight.Medium, color = c.navText) },
+        title = { Text(stringResource(if (organize) R.string.organize else R.string.copy_or_move_page), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = c.navText) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 if (organize && place.isNotBlank()) {
-                    item { Text("Now in $place", color = c.muted, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp)) }
+                    item { Text(stringResource(R.string.now_in, place), color = c.muted, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp)) }
                 }
                 items(rows.size) { i ->
                     val (n, depth, index) = rows[i]
@@ -676,7 +687,7 @@ fun CopyMoveDialog(
         },
         confirmButton = {
             Row {
-                for ((label, move) in if (organize) listOf("Move" to true) else listOf("Copy" to false, "Move" to true)) {
+                for ((label, move) in if (organize) listOf(stringResource(R.string.move) to true) else listOf(stringResource(R.string.copy) to false, stringResource(R.string.move) to true)) {
                     // A page is not moved into the section it is already in.
                     val ok = picked != null && !(move && (page.path.substringBeforeLast('/') == picked || picked == section))
                     TextButton(enabled = ok, onClick = { picked?.let { onDone(it, move) }; onDismiss() }) {
@@ -685,7 +696,7 @@ fun CopyMoveDialog(
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL", color = c.accent, fontWeight = FontWeight.Medium) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel).uppercase(), color = c.accent, fontWeight = FontWeight.Medium) } },
     )
 }
 
@@ -700,8 +711,8 @@ private fun NarrowNav(vm: AppViewModel, held: TreeNode?, onDialog: (NavDialog) -
     val list = vm.narrowShown
     val folder = vm.navFolder?.let(vm::node) ?: vm.navNotebook?.let(vm::node)
     val title = when (list) {
-        NarrowList.Notebooks -> "NoteCraft"
-        NarrowList.Recent -> "Recent Pages"
+        NarrowList.Notebooks -> stringResource(R.string.app_name)
+        NarrowList.Recent -> stringResource(R.string.recent_pages)
         NarrowList.Sections -> folder?.title.orEmpty()
         NarrowList.Pages -> vm.navSection?.let(vm::node)?.title.orEmpty()
     }
@@ -710,15 +721,16 @@ private fun NarrowNav(vm: AppViewModel, held: TreeNode?, onDialog: (NavDialog) -
             ActionBar(vm, held, onDialog)
         } else {
             val up = list != NarrowList.Notebooks
-            TopBar(title, navIcon = if (up) NoteIcons.Arrow else null, navLabel = "Back", onNav = if (up) ({ vm.back() }) else null) {
-                BarIcon(NoteIcons.Search, "Search") { vm.open(Screen.Search) }
+            TopBar(title, navIcon = if (up) NoteIcons.Arrow else null, navLabel = stringResource(R.string.back), onNav = if (up) ({ vm.back() }) else null) {
+                BarIcon(NoteIcons.Search, stringResource(R.string.search)) { vm.open(Screen.Search) }
+                val newGroup = stringResource(R.string.new_section_group)
                 BarMenu(
                     listOf(
-                        "New section group" to { onDialog(NavDialog.NewGroup) },
-                        "Refresh" to { vm.refresh() },
-                        "Settings" to { vm.open(Screen.Settings) },
+                        newGroup to { onDialog(NavDialog.NewGroup) },
+                        stringResource(R.string.refresh) to { vm.refresh() },
+                        stringResource(R.string.settings) to { vm.open(Screen.Settings) },
                     ),
-                    enabled = { it != "New section group" || vm.navNotebook != null },
+                    enabled = { it != newGroup || vm.navNotebook != null },
                 )
             }
         }
@@ -736,7 +748,7 @@ private fun NarrowNav(vm: AppViewModel, held: TreeNode?, onDialog: (NavDialog) -
 @Composable
 private fun DefaultTag() {
     val c = LocalChrome.current
-    Text("Default", color = if (c.dark) Color(0xFF6E6E6E) else Color(0xFF919191), fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(end = 12.dp))
+    Text(stringResource(R.string.default_label), color = if (c.dark) Color(0xFF6E6E6E) else Color(0xFF919191), fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(end = 12.dp))
 }
 
 /** A small grey heading over a list, in capitals. */

@@ -1,5 +1,7 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.compose.ui.res.stringResource
+import com.alientechsoftware.notecraft.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,19 +70,19 @@ val FONTS = listOf(
 
 val FONT_SIZES = listOf(8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72)
 
-/** Text colours: names a person knows, as CSS has them. */
+/** Text colours: names a person knows (string resources), as CSS has them. */
 val TEXT_COLOURS = listOf(
-    "Dark Red" to "#8B0000", "Red" to "#FF0000", "Gold" to "#FFD700", "Yellow" to "#FFFF00", "Lime" to "#00FF00",
-    "Dark Green" to "#006400", "Turquoise" to "#40E0D0", "Navy Blue" to "#000080", "Dark Blue" to "#00008B", "Dark Purple" to "#4B0082",
-    "Off White" to "#F5F5F5", "Gray" to "#808080", "Black" to "#000000",
+    R.string.colour_dark_red to "#8B0000", R.string.colour_red to "#FF0000", R.string.colour_gold to "#FFD700", R.string.colour_yellow to "#FFFF00", R.string.colour_lime to "#00FF00",
+    R.string.colour_dark_green to "#006400", R.string.colour_turquoise to "#40E0D0", R.string.colour_navy_blue to "#000080", R.string.colour_dark_blue to "#00008B", R.string.colour_dark_purple to "#4B0082",
+    R.string.colour_off_white to "#F5F5F5", R.string.colour_gray to "#808080", R.string.colour_black to "#000000",
 )
 
 /** Highlights, also CSS colours. */
 val HIGHLIGHTS = listOf(
-    "White" to "#FFFFFF", "Black" to "#000000", "Yellow" to "#FFFF00", "Lime" to "#00FF00", "Aqua" to "#00FFFF",
-    "Magenta" to "#FF00FF", "Blue" to "#0000FF", "Red" to "#FF0000", "Navy" to "#000080", "Teal" to "#008080",
-    "Green" to "#008000", "Purple" to "#800080", "Maroon" to "#800000", "Olive" to "#808000", "Gray" to "#808080",
-    "Silver" to "#C0C0C0", "Orange" to "#FFA500", "Pink" to "#FFC0CB", "Light Blue" to "#ADD8E6", "Light Green" to "#90EE90",
+    R.string.colour_white to "#FFFFFF", R.string.colour_black to "#000000", R.string.colour_yellow to "#FFFF00", R.string.colour_lime to "#00FF00", R.string.colour_aqua to "#00FFFF",
+    R.string.colour_magenta to "#FF00FF", R.string.colour_blue to "#0000FF", R.string.colour_red to "#FF0000", R.string.colour_navy to "#000080", R.string.colour_teal to "#008080",
+    R.string.colour_green to "#008000", R.string.colour_purple to "#800080", R.string.colour_maroon to "#800000", R.string.colour_olive to "#808000", R.string.colour_gray to "#808080",
+    R.string.colour_silver to "#C0C0C0", R.string.colour_orange to "#FFA500", R.string.colour_pink to "#FFC0CB", R.string.colour_light_blue to "#ADD8E6", R.string.colour_light_green to "#90EE90",
 )
 
 /** The symbol a tag is drawn as in front of its line, and its colour. */
@@ -134,7 +136,7 @@ fun HomeRibbon(vm: AppViewModel, ed: PageEditor) {
         vm.edited()
     }
     RibbonRow {
-        RibbonField(span?.family ?: DEFAULT_FONT, "Font", on, 100.dp) { close ->
+        RibbonField(span?.family ?: DEFAULT_FONT, stringResource(R.string.font), on, 100.dp) { close ->
             val current = span?.family ?: DEFAULT_FONT
             for (name in FONTS) {
                 MenuRow(selected = name.equals(current, ignoreCase = true), onClick = {
@@ -145,7 +147,7 @@ fun HomeRibbon(vm: AppViewModel, ed: PageEditor) {
                 }
             }
         }
-        RibbonField("${span?.size ?: 11}", "Font size", on, 50.dp, gapAfter = 4.dp) { close ->
+        RibbonField("${span?.size ?: 11}", stringResource(R.string.font_size), on, 50.dp, gapAfter = 4.dp) { close ->
             val current = span?.size ?: 11
             for (size in FONT_SIZES) {
                 MenuRow(selected = size == current, onClick = {
@@ -156,12 +158,12 @@ fun HomeRibbon(vm: AppViewModel, ed: PageEditor) {
                 }
             }
         }
-        RibbonDrop(NoteIcons.Bold, "More formatting options", on) { close ->
+        RibbonDrop(NoteIcons.Bold, stringResource(R.string.more_formatting), on) { close ->
             for ((mark, icon, label) in listOf(
-                Triple(SpanEdit.Mark.Bold, NoteIcons.Bold, "Bold"),
-                Triple(SpanEdit.Mark.Italic, NoteIcons.Italic, "Italic"),
-                Triple(SpanEdit.Mark.Underline, NoteIcons.Underline, "Underline"),
-                Triple(SpanEdit.Mark.Strike, NoteIcons.Strike, "Strikethrough"),
+                Triple(SpanEdit.Mark.Bold, NoteIcons.Bold, stringResource(R.string.bold)),
+                Triple(SpanEdit.Mark.Italic, NoteIcons.Italic, stringResource(R.string.italic)),
+                Triple(SpanEdit.Mark.Underline, NoteIcons.Underline, stringResource(R.string.underline)),
+                Triple(SpanEdit.Mark.Strike, NoteIcons.Strike, stringResource(R.string.strikethrough)),
             )) {
                 BigGlyph(icon, label, active = ed.markActive(mark)) {
                     ed.toggleMark(mark)
@@ -170,54 +172,54 @@ fun HomeRibbon(vm: AppViewModel, ed: PageEditor) {
                 }
             }
         }
-        RibbonDrop(NoteIcons.FontColor, "Font Color", on, dots = false, under = { ColourBar(parseColour(span?.colour)) }) { close ->
+        RibbonDrop(NoteIcons.FontColor, stringResource(R.string.font_color), on, dots = false, under = { ColourBar(parseColour(span?.colour)) }) { close ->
             SwatchGrid(TEXT_COLOURS, selected = span?.colour, lighten = c.dark) { hex ->
                 change { it.copy(colour = hex) }
                 close()
             }
-            MenuText("Automatic") {
+            MenuText(stringResource(R.string.automatic)) {
                 change { it.copy(colour = null) }
                 close()
             }
         }
-        RibbonDrop(NoteIcons.Highlighter, "Highlight", on, dots = false, under = { ColourBar(parseColour(span?.highlight)) }) { close ->
+        RibbonDrop(NoteIcons.Highlighter, stringResource(R.string.highlight), on, dots = false, under = { ColourBar(parseColour(span?.highlight)) }) { close ->
             SwatchGrid(HIGHLIGHTS, selected = span?.highlight, lighten = false) { hex ->
                 change { it.copy(highlight = hex) }
                 close()
             }
-            WideButton("No Color") {
+            WideButton(stringResource(R.string.no_color)) {
                 change { it.copy(highlight = null) }
                 close()
             }
         }
-        RibbonDrop(NoteIcons.Bullets, "Lists", lines) { close ->
-            BigGlyph(NoteIcons.Bullets, "Bullets", active = false) { ed.toggleList(ordered = false, task = false); vm.edited(); close() }
-            BigGlyph(NoteIcons.Numbers, "Numbering", active = false) { ed.toggleList(ordered = true, task = false); vm.edited(); close() }
+        RibbonDrop(NoteIcons.Bullets, stringResource(R.string.lists), lines) { close ->
+            BigGlyph(NoteIcons.Bullets, stringResource(R.string.bullets), active = false) { ed.toggleList(ordered = false, task = false); vm.edited(); close() }
+            BigGlyph(NoteIcons.Numbers, stringResource(R.string.numbering), active = false) { ed.toggleList(ordered = true, task = false); vm.edited(); close() }
         }
-        RibbonDrop(NoteIcons.Indent, "Indentation", lines) { close ->
-            BigGlyph(NoteIcons.Outdent, "Decrease Indent", active = false) { ed.indent(-1); vm.edited(); close() }
-            BigGlyph(NoteIcons.Indent, "Increase Indent", active = false) { ed.indent(1); vm.edited(); close() }
+        RibbonDrop(NoteIcons.Indent, stringResource(R.string.indentation), lines) { close ->
+            BigGlyph(NoteIcons.Outdent, stringResource(R.string.indent_decrease), active = false) { ed.indent(-1); vm.edited(); close() }
+            BigGlyph(NoteIcons.Indent, stringResource(R.string.indent_increase), active = false) { ed.indent(1); vm.edited(); close() }
         }
         val align = if (on) ed.alignOfFocused() else "left"
-        RibbonDrop(alignIcon(align), "Alignment", on) { close ->
-            for ((id, label) in listOf("left" to "Align Left", "center" to "Align Center", "right" to "Align Right")) {
+        RibbonDrop(alignIcon(align), stringResource(R.string.alignment), on) { close ->
+            for ((id, label) in listOf("left" to stringResource(R.string.align_left), "center" to stringResource(R.string.align_center), "right" to stringResource(R.string.align_right))) {
                 BigGlyph(alignIcon(id), label, active = id == align) { ed.setAlign(id); vm.edited(); close() }
             }
         }
-        RibbonDrop(NoteIcons.Styles, "Styles", lines, dots = false) { close ->
+        RibbonDrop(NoteIcons.Styles, stringResource(R.string.styles), lines, dots = false) { close ->
             val current = ed.blockStyleOfFocused()
             // A short list that scrolls, opened at the line's own style, so it fits under the
             // ribbon even with the keyboard up.
             val shown = remember { BringIntoViewRequester() }
             Column(Modifier.heightIn(max = 250.dp).verticalScroll(rememberScrollState())) {
-                for ((id, label) in STYLES) {
+                for (id in STYLES) {
                     Box(
                         Modifier.padding(horizontal = 8.dp, vertical = 3.dp).widthIn(min = 240.dp)
                             .then(if (id == current) Modifier.bringIntoViewRequester(shown).border(1.dp, c.muted) else Modifier)
                             .clickable(role = Role.Button) { ed.setBlockStyle(id); vm.edited(); close() }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
-                        StyleSample(id, label)
+                        StyleSample(id, styleLabel(id))
                     }
                 }
             }
@@ -226,10 +228,16 @@ fun HomeRibbon(vm: AppViewModel, ed: PageEditor) {
     }
 }
 
-private val STYLES = listOf(
-    "h1" to "Heading 1", "h2" to "Heading 2", "h3" to "Heading 3", "h4" to "Heading 4", "h5" to "Heading 5", "h6" to "Heading 6",
-    "quote" to "Quote", "code" to "Code", "normal" to "Normal",
-)
+private val STYLES = listOf("h1", "h2", "h3", "h4", "h5", "h6", "quote", "code", "normal")
+
+/** A block style's name, in the app's language. */
+@Composable
+private fun styleLabel(id: String): String = when (id) {
+    "quote" -> stringResource(R.string.style_quote)
+    "code" -> stringResource(R.string.style_code)
+    "normal" -> stringResource(R.string.style_normal)
+    else -> stringResource(R.string.style_heading, id.removePrefix("h").toIntOrNull() ?: 1)
+}
 
 @Composable
 private fun StyleSample(id: String, label: String) {
@@ -296,12 +304,13 @@ private fun BigGlyph(icon: ImageVector, label: String, active: Boolean, onClick:
 
 /** Round swatches, five to a row. [lighten] shows dark colours light on a dark menu, as they read there. */
 @Composable
-private fun SwatchGrid(colours: List<Pair<String, String>>, selected: String?, lighten: Boolean, onPick: (String) -> Unit) {
+private fun SwatchGrid(colours: List<Pair<Int, String>>, selected: String?, lighten: Boolean, onPick: (String) -> Unit) {
     val c = LocalChrome.current
     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for (row in colours.chunked(5)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for ((name, hex) in row) {
+                for ((nameId, hex) in row) {
+                    val name = stringResource(nameId)
                     val base = parseColour(hex) ?: Color.Gray
                     val shown = if (lighten) readableOnDark(base) else base
                     val on = hex.equals(selected, ignoreCase = true)
@@ -341,21 +350,21 @@ fun InsertRibbon(vm: AppViewModel, ed: PageEditor, recording: Boolean, onPicture
     val on = ed.caretIn && ed.editable
     // The first command sits nearer the edge than HOME's font field does.
     RibbonRow(start = 0.dp) {
-        RibbonButton(NoteIcons.Camera, "Pictures", enabled = ed.editable, width = 53.dp, onClick = onPicture)
-        RibbonButton(NoteIcons.Mic, "Audio", enabled = ed.editable, active = recording, width = 53.dp, onClick = onAudio)
-        RibbonButton(NoteIcons.Attach, "File", enabled = ed.editable, width = 53.dp, onClick = onFile)
-        RibbonButton(NoteIcons.Task, "To Do", enabled = on, width = 53.dp) { ed.toggleList(ordered = false, task = true); vm.edited() }
+        RibbonButton(NoteIcons.Camera, stringResource(R.string.pictures), enabled = ed.editable, width = 53.dp, onClick = onPicture)
+        RibbonButton(NoteIcons.Mic, stringResource(R.string.audio), enabled = ed.editable, active = recording, width = 53.dp, onClick = onAudio)
+        RibbonButton(NoteIcons.Attach, stringResource(R.string.file), enabled = ed.editable, width = 53.dp, onClick = onFile)
+        RibbonButton(NoteIcons.Task, stringResource(R.string.to_do), enabled = on, width = 53.dp) { ed.toggleList(ordered = false, task = true); vm.edited() }
         Box(Modifier.width(53.dp), contentAlignment = Alignment.Center) {
-            RibbonDrop(NoteIcons.Tag, "Tags", on, dots = false) { close ->
-                MenuTag("◯", LocalChrome.current.accent, "To Do") { ed.toggleList(ordered = false, task = true); vm.edited(); close() }
+            RibbonDrop(NoteIcons.Tag, stringResource(R.string.tags), on, dots = false) { close ->
+                MenuTag("◯", LocalChrome.current.accent, stringResource(R.string.to_do)) { ed.toggleList(ordered = false, task = true); vm.edited(); close() }
                 for ((id, label) in PageEditor.TAGS) {
                     val (symbol, colour) = tagLook(id)
-                    MenuTag(symbol, colour, label) { ed.toggleTag(id); vm.edited(); close() }
+                    MenuTag(symbol, colour, stringResource(label)) { ed.toggleTag(id); vm.edited(); close() }
                 }
             }
         }
-        RibbonButton(NoteIcons.Link, "Link", enabled = on, width = 53.dp, onClick = onLink)
-        TableControl(vm, ed) { insert -> RibbonButton(NoteIcons.Table, "Table", enabled = ed.editable, width = 53.dp, onClick = insert) }
+        RibbonButton(NoteIcons.Link, stringResource(R.string.link), enabled = on, width = 53.dp, onClick = onLink)
+        TableControl(vm, ed) { insert -> RibbonButton(NoteIcons.Table, stringResource(R.string.table), enabled = ed.editable, width = 53.dp, onClick = insert) }
     }
 }
 
@@ -368,7 +377,7 @@ fun TableControl(vm: AppViewModel, ed: PageEditor, button: @Composable (insert: 
     val inCell = ed.editable && ed.tableCell?.let { (i, _, _) -> ed.blocks.getOrNull(i)?.kind == "table" } == true
     if (inCell) {
         Box(Modifier.width(53.dp), contentAlignment = Alignment.Center) {
-            RibbonDrop(NoteIcons.Table, "Table", enabled = true, dots = false) { close -> TableMenu(vm, ed, close) }
+            RibbonDrop(NoteIcons.Table, stringResource(R.string.table), enabled = true, dots = false) { close -> TableMenu(vm, ed, close) }
         }
     } else {
         button { ed.insertTable(); vm.edited() }
@@ -413,20 +422,20 @@ fun TableMenu(vm: AppViewModel, ed: PageEditor, close: () -> Unit) {
                 ed.setCellShade(null)
                 vm.edited()
             }) {
-                Text("No Color", fontSize = 16.sp, color = c.navText, modifier = Modifier.widthIn(min = 180.dp))
+                Text(stringResource(R.string.no_color), fontSize = 16.sp, color = c.navText, modifier = Modifier.widthIn(min = 180.dp))
             }
         }
         return
     }
     val hidden = table?.look?.borderless == true
     val items = listOf(
-        "above" to "Insert Above",
-        "below" to "Insert Below",
-        "left" to "Insert Left",
-        "right" to "Insert Right",
-        "deleteRow" to "Delete Row",
-        "deleteColumn" to "Delete Column",
-        "deleteTable" to "Delete Table",
+        "above" to stringResource(R.string.table_insert_above),
+        "below" to stringResource(R.string.table_insert_below),
+        "left" to stringResource(R.string.table_insert_left),
+        "right" to stringResource(R.string.table_insert_right),
+        "deleteRow" to stringResource(R.string.table_delete_row),
+        "deleteColumn" to stringResource(R.string.table_delete_column),
+        "deleteTable" to stringResource(R.string.table_delete),
     )
     for ((id, label) in items) {
         MenuRow(selected = false, onClick = {
@@ -442,10 +451,10 @@ fun TableMenu(vm: AppViewModel, ed: PageEditor, close: () -> Unit) {
         ed.setBordersHidden(!hidden)
         vm.edited()
     }) {
-        Text(if (hidden) "Show Border" else "Hide Border", fontSize = 16.sp, color = c.navText, modifier = Modifier.widthIn(min = 180.dp))
+        Text(stringResource(if (hidden) R.string.table_show_border else R.string.table_hide_border), fontSize = 16.sp, color = c.navText, modifier = Modifier.widthIn(min = 180.dp))
     }
     MenuRow(selected = false, onClick = { colours = true }) {
-        Text("Cell Color", fontSize = 16.sp, color = c.navText, modifier = Modifier.widthIn(min = 180.dp))
+        Text(stringResource(R.string.table_cell_color), fontSize = 16.sp, color = c.navText, modifier = Modifier.widthIn(min = 180.dp))
     }
 }
 
@@ -493,21 +502,21 @@ fun DrawRibbon(ed: PageEditor, tool: Int?, onNib: (Int, Nib) -> Unit, onTool: (I
                 }
             }
         }
-        DrawTool(NoteIcons.Eraser, null, Color.Unspecified, "Stroke Eraser", enabled = on, picked = tool == ERASER) { onTool(if (tool == ERASER) null else ERASER) }
-        DrawTool(NoteIcons.Select, null, Color.Unspecified, "Shape select", enabled = false, picked = false) {}
-        DrawTool(NoteIcons.Lasso, null, Color.Unspecified, "Lasso select", enabled = on, picked = tool == LASSO) { onTool(if (tool == LASSO) null else LASSO) }
+        DrawTool(NoteIcons.Eraser, null, Color.Unspecified, stringResource(R.string.stroke_eraser), enabled = on, picked = tool == ERASER) { onTool(if (tool == ERASER) null else ERASER) }
+        DrawTool(NoteIcons.Select, null, Color.Unspecified, stringResource(R.string.shape_select), enabled = false, picked = false) {}
+        DrawTool(NoteIcons.Lasso, null, Color.Unspecified, stringResource(R.string.lasso_select), enabled = on, picked = tool == LASSO) { onTool(if (tool == LASSO) null else LASSO) }
         val stop = if (tool != null) c.ribbonIcon else c.ribbonDisabled
         Row(
-            Modifier.fillMaxHeight().clickable(enabled = tool != null, role = Role.Button, onClickLabel = "Stop drawing") { onTool(null) }
+            Modifier.fillMaxHeight().clickable(enabled = tool != null, role = Role.Button, onClickLabel = stringResource(R.string.stop_drawing)) { onTool(null) }
                 .padding(start = 18.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(NoteIcons.StopInk, contentDescription = null, tint = stop, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Stop", color = stop, fontSize = 15.sp)
+            Text(stringResource(R.string.stop), color = stop, fontSize = 15.sp)
         }
         if (layer != null && !layer.complete) {
-            Text("This page's drawing could not be read in full, so it is not changed here.", color = c.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.ink_incomplete), color = c.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -576,6 +585,7 @@ private fun PenMenu(nib: Nib, onPick: (Nib) -> Unit) {
             }
         }
         val step = widths.indexOfFirst { it == nib.width }.coerceAtLeast(0)
+        val strokeWidth = stringResource(R.string.stroke_width)
         // A thin line filled in the accent up to a round knob.
         Slider(
             value = step.toFloat(),
@@ -593,7 +603,7 @@ private fun PenMenu(nib: Nib, onPick: (Nib) -> Unit) {
                     drawLine(c.accent, Offset(0f, y), Offset(size.width * f, y), line, StrokeCap.Round)
                 }
             },
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp).semantics { contentDescription = "Stroke width" },
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp).semantics { contentDescription = strokeWidth },
         )
     }
 }
@@ -603,16 +613,16 @@ private fun PenMenu(nib: Nib, onPick: (Nib) -> Unit) {
 fun ViewRibbon(vm: AppViewModel, ed: PageEditor, zoom: Float, onZoom: (Float) -> Unit) {
     val c = LocalChrome.current
     RibbonRow {
-        RibbonDrop(NoteIcons.Paper, "Paper", enabled = true, withLabel = true) { close ->
+        RibbonDrop(NoteIcons.Paper, stringResource(R.string.paper), enabled = true, withLabel = true) { close ->
             // A plain list: the page itself shows which paper it is on.
             Column(Modifier.widthIn(min = 223.dp)) {
-                MenuText("Rule lines") { vm.setLook(paper = "college"); close() }
-                MenuText("Grid lines") { vm.setLook(paper = "grid-medium"); close() }
-                MenuText("Hide lines") { vm.setLook(paper = "none"); close() }
+                MenuText(stringResource(R.string.paper_rule_lines)) { vm.setLook(paper = "college"); close() }
+                MenuText(stringResource(R.string.paper_grid_lines)) { vm.setLook(paper = "grid-medium"); close() }
+                MenuText(stringResource(R.string.paper_hide_lines)) { vm.setLook(paper = "none"); close() }
             }
         }
         Spacer(Modifier.width(15.dp))
-        RibbonDrop(NoteIcons.PageColor, "Page color", enabled = true, withLabel = true) { close ->
+        RibbonDrop(NoteIcons.PageColor, stringResource(R.string.page_color), enabled = true, withLabel = true) { close ->
             // Round swatches of the page tints, as they would show behind the page.
             Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 for (row in NoteColors.names.chunked(3)) {
@@ -629,9 +639,9 @@ fun ViewRibbon(vm: AppViewModel, ed: PageEditor, zoom: Float, onZoom: (Float) ->
                     }
                 }
             }
-            WideButton("No Color") { vm.setLook(color = "none"); close() }
+            WideButton(stringResource(R.string.no_color)) { vm.setLook(color = "none"); close() }
         }
         Spacer(Modifier.width(19.dp))
-        RibbonTextButton(NoteIcons.Zoom, "Zoom to 100%", enabled = zoom != 1f) { onZoom(1f) }
+        RibbonTextButton(NoteIcons.Zoom, stringResource(R.string.zoom_100), enabled = zoom != 1f) { onZoom(1f) }
     }
 }
