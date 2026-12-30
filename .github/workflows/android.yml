@@ -15,14 +15,16 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    # Reused by release.yml to build the signed release APKs.
-    workflow_call:
-        inputs:
-        release:
-          description: "Called by release.yml: never cancel this build in progress"
-          required: false
-          type: boolean
-          default: false
+  # Reused by release.yml to build the signed release APKs. It must be a trigger of its own, at
+  # the same level as workflow_dispatch: nested under it, GitHub does not see the workflow as
+  # reusable and release.yml cannot call it. The actionlint step in the checks job catches that.
+  workflow_call:
+    inputs:
+      release:
+        description: "Called by release.yml: never cancel this build in progress"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,6 +41,45 @@ env:
   NOTECRAFT_ASSETS_REF: "2edf421d624ea6cc01ac81756a3316b40565ac60"
 
 jobs:
+  # Fast checks, a few minutes, in parallel with the APK builds: they fail early on what a
+  # reviewer should never have to point out. No Android SDK and no signing secrets.
+  checks:
+    name: Checks (rustfmt, clippy, actionlint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Workflow files (actionlint)
+        # actionlint also runs the runner's shellcheck on every run: block; warnings and errors only.
+        env:
+          SHELLCHECK_OPTS: --severity=warning
+        run: |
+          set -euo pipefail
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color
+
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: checks
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Formatting (rustfmt)
+        run: cargo fmt --all --check
+
+      - name: Lints (clippy, warnings are errors)
+        run: |
+          set -euo pipefail
+          # the desktop's file dialogs (notecraft-setup) build wayland-sys on Linux
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwayland-dev libxkbcommon-dev pkg-config
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+
   apk:
     name: APK ${{ matrix.name }}${{ matrix.tests && ' and unit tests' || '' }}
     runs-on: ubuntu-24.04
@@ -149,7 +190,7 @@ jobs:
             exit 1
           fi
 
-      - name: Build the release APK (and run the Kotlin unit tests once)
+      - name: Build the release APK (and run the Kotlin unit tests and Android Lint once)
         working-directory: apps/notecraft-android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
@@ -158,7 +199,9 @@ jobs:
         run: |
           set -euo pipefail
           tasks=(:app:assembleRelease)
-          if [ "$UNIT_TESTS" = true ]; then tasks=(:app:testDebugUnitTest "${tasks[@]}"); fi
+          # Lint fails the build on errors only (warnings are listed in its report). It includes
+          # MissingTranslation, so a string missing from a translated strings.xml fails here.
+          if [ "$UNIT_TESTS" = true ]; then tasks=(:app:testDebugUnitTest :app:lintRelease "${tasks[@]}"); fi
           # Plugin and dependency downloads from the runner's network fail now and then (seen as
           # "could not resolve plugin artifact"); a second or third try normally works.
           for attempt in 1 2 3; do
@@ -195,6 +238,13 @@ jobs:
         with:
           name: android-test-reports
           path: apps/notecraft-android/app/build/reports/tests/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.tests
+        with:
+          name: android-lint-report
+          path: apps/notecraft-android/app/build/reports/lint-results-release.*
           if-no-files-found: ignore
 
   smoke:

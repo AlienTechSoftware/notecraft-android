@@ -2,3 +2,7 @@
 /.notecraft-assets/
 /apps/notecraft-android/app/src/main/jniLibs/
 /.store/
+
+# Claude Code: share the skills, keep local state out
+/.claude/*
+!/.claude/skills/

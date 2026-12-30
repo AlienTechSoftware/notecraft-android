@@ -1,5 +1,8 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.alientechsoftware.notecraft.R
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -118,26 +121,26 @@ internal fun LinkBarMenu(vm: AppViewModel, ed: PageEditor, bar: PageEditor.LinkB
     val items = buildList<Pair<String, () -> Unit>> {
         // Open Link and Copy leave the caret after the link: the words stay as they were. The
         // page opens the link, so the bar going away doesn't stop it half way.
-        add("Open Link" to {
+        add(stringResource(R.string.link_open) to {
             bar.select(TextRange(run.end))
             ed.linkBar = null
             ed.openRequest = run.address
         })
-        add("Edit Link" to { ed.linkBar = null; onEdit(run) })
-        add("Remove Link" to { ed.linkBar = null; ed.removeLink(run); vm.edited() })
-        add("Cut" to {
+        add(stringResource(R.string.link_edit) to { ed.linkBar = null; onEdit(run) })
+        add(stringResource(R.string.link_remove) to { ed.linkBar = null; ed.removeLink(run); vm.edited() })
+        add(stringResource(R.string.cut) to {
             ed.linkBar = null
             clipboard?.setPrimaryClip(ClipData.newPlainText(null, run.text))
             ed.replaceRange(run.block, run.start, run.end, "")
             vm.edited()
         })
-        add("Copy" to {
+        add(stringResource(R.string.copy) to {
             bar.select(TextRange(run.end))
             ed.linkBar = null
             clipboard?.setPrimaryClip(ClipData.newPlainText(null, run.text))
         })
         if (clipboard?.hasPrimaryClip() == true) {
-            add("Paste" to {
+            add(stringResource(R.string.paste) to {
                 ed.linkBar = null
                 val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
                 // A line holds one line: breaks in what is pasted become spaces.
@@ -147,7 +150,7 @@ internal fun LinkBarMenu(vm: AppViewModel, ed: PageEditor, bar: PageEditor.LinkB
                 }
             })
         }
-        add("Select All" to {
+        add(stringResource(R.string.select_all) to {
             ed.linkBar = null
             bar.select(TextRange(0, ed.blocks.getOrNull(run.block)?.plainText?.length ?: 0))
         })
@@ -161,30 +164,30 @@ internal fun LinkBarMenu(vm: AppViewModel, ed: PageEditor, bar: PageEditor.LinkB
  */
 internal suspend fun openLink(context: Context, vm: AppViewModel, href: String) {
     when (val target = vm.resolveLink(href) ?: return) {
-        is LinkTarget.Web -> view(context, vm, Intent(Intent.ACTION_VIEW, Uri.parse(target.url)), "No app on this phone opens that link.")
+        is LinkTarget.Web -> view(context, vm, Intent(Intent.ACTION_VIEW, Uri.parse(target.url)), R.string.link_no_app)
         is LinkTarget.Node -> vm.openLinked(target.path)
         is LinkTarget.File -> {
             val file = File(target.path)
             val uri = runCatching { FileProvider.getUriForFile(context, "${context.packageName}.files", file) }.getOrNull()
             if (uri == null || !file.isFile) {
-                vm.message = "That file can't be opened from here."
+                vm.say(R.string.file_cannot_open)
                 return
             }
             val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
-            view(context, vm, Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "No app on this phone opens that file.")
+            view(context, vm, Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), R.string.file_no_app)
         }
-        is LinkTarget.Missing -> vm.message = "What that link leads to isn't there any more."
-        is LinkTarget.Outside -> vm.message = "That link leads outside the notebooks, so it won't open."
+        is LinkTarget.Missing -> vm.say(R.string.link_missing)
+        is LinkTarget.Outside -> vm.say(R.string.link_outside)
     }
 }
 
-private fun view(context: Context, vm: AppViewModel, intent: Intent, none: String) {
+private fun view(context: Context, vm: AppViewModel, intent: Intent, @StringRes none: Int) {
     try {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
-        vm.message = none
+        vm.say(none)
     } catch (_: SecurityException) {
-        vm.message = none
+        vm.say(none)
     }
 }
 
@@ -214,16 +217,16 @@ internal fun LinkDialog(selected: String, initialAddress: String = "", onDone: (
                 .background(if (c.dark) Color(0xFF141414) else Color.White, RoundedCornerShape(2.dp))
                 .padding(top = 24.dp, bottom = 13.5.dp),
         ) {
-            DialogTitle("Link")
+            DialogTitle(stringResource(R.string.link))
             Spacer(Modifier.height(15.4.dp))
-            FieldLabel("Text to display")
+            FieldLabel(stringResource(R.string.link_text))
             Spacer(Modifier.height(4.9.dp))
-            DialogField(text, { text = it }, "Text to display", first, KeyboardOptions(imeAction = ImeAction.Next), KeyboardActions(onNext = { runCatching { second.requestFocus() } }))
+            DialogField(text, { text = it }, stringResource(R.string.link_text), first, KeyboardOptions(imeAction = ImeAction.Next), KeyboardActions(onNext = { runCatching { second.requestFocus() } }))
             Spacer(Modifier.height(22.4.dp))
-            FieldLabel("Address")
+            FieldLabel(stringResource(R.string.link_address))
             Spacer(Modifier.height(4.9.dp))
             DialogField(
-                address, { address = it }, "Address", second,
+                address, { address = it }, stringResource(R.string.link_address), second,
                 // The web-address keyboard: with the ordinary one, the phone's keyboard keeps showing
                 // the first field's Next key on this one.
                 KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done, autoCorrectEnabled = false),
@@ -231,8 +234,8 @@ internal fun LinkDialog(selected: String, initialAddress: String = "", onDone: (
             )
             Spacer(Modifier.height(21.1.dp))
             Row(Modifier.align(Alignment.End).padding(end = 13.4.dp), horizontalArrangement = Arrangement.spacedBy(20.5.dp)) {
-                DialogButton("Cancel", enabled = true, onClick = onDismiss)
-                DialogButton("Done", enabled = address.isNotBlank(), onClick = done)
+                DialogButton(stringResource(R.string.cancel), enabled = true, onClick = onDismiss)
+                DialogButton(stringResource(R.string.done), enabled = address.isNotBlank(), onClick = done)
             }
         }
     }
@@ -345,9 +348,9 @@ internal fun PictureBarMenu(vm: AppViewModel, ed: PageEditor, bar: PageEditor.Pi
         return
     }
     val clipboard = remember { context.getSystemService(ClipboardManager::class.java) }
-    fun copied(clip: ClipData?, what: String): Boolean {
+    fun copied(clip: ClipData?, @StringRes failed: Int): Boolean {
         val done = clip != null && clipboard != null && runCatching { clipboard.setPrimaryClip(clip) }.isSuccess
-        if (!done) vm.message = "That $what could not be copied."
+        if (!done) vm.say(failed)
         return done
     }
     // Cut takes the picture or file off the page only once it is on the clipboard.
@@ -359,36 +362,36 @@ internal fun PictureBarMenu(vm: AppViewModel, ed: PageEditor, bar: PageEditor.Pi
         ed.pictureBar = null
     }
     if (card != null) {
-        val copyFile = { copied(pictureClip(context, ed.doc.path, card.src, "File"), "file") }
+        val copyFile = { copied(pictureClip(context, ed.doc.path, card.src, "File"), R.string.copy_failed_file) }
         val printed = !ed.printoutPages(bar.index).isEmpty()
         val items = buildList {
             // The page opens it, so the bar going away doesn't stop it half way.
-            add("Open" to { ed.pictureBar = null; ed.openRequest = card.src })
+            add(stringResource(R.string.open) to { ed.pictureBar = null; ed.openRequest = card.src })
             if (card.printable) {
                 if (printed) {
-                    add("Remove Printout" to { ed.removePrintout(bar.index); vm.edited() })
+                    add(stringResource(R.string.printout_remove) to { ed.removePrintout(bar.index); vm.edited() })
                 } else {
-                    add("Printout" to { ed.pictureBar = null; vm.printOut(bar.index) })
+                    add(stringResource(R.string.printout) to { ed.pictureBar = null; vm.printOut(bar.index) })
                 }
             }
-            add("Cut" to { cut(copyFile()) })
-            add("Copy" to { copyFile(); ed.pictureBar = null })
-            add("Delete" to { ed.deletePicture(bar.index); vm.edited() })
-            add("Alt Text" to { ed.pictureBar = null; onAltText(bar.index) })
+            add(stringResource(R.string.cut) to { cut(copyFile()) })
+            add(stringResource(R.string.copy) to { copyFile(); ed.pictureBar = null })
+            add(stringResource(R.string.delete) to { ed.deletePicture(bar.index); vm.edited() })
+            add(stringResource(R.string.alt_text) to { ed.pictureBar = null; onAltText(bar.index) })
         }
         MenuBar(bar.bounds, items)
         return
     }
     if (block == null) return
-    val copy = { copied(pictureClip(context, ed.doc.path, block.src), "picture") }
+    val copy = { copied(pictureClip(context, ed.doc.path, block.src), R.string.copy_failed_picture) }
     val items = listOf(
-        "Open" to { ed.pictureBar = null; ed.openRequest = block.src },
-        "Cut" to { cut(copy()) },
-        "Copy" to { copy(); ed.pictureBar = null },
-        "Delete" to { ed.deletePicture(bar.index); vm.edited() },
-        "Alt Text" to { ed.pictureBar = null; onAltText(bar.index) },
+        stringResource(R.string.open) to { ed.pictureBar = null; ed.openRequest = block.src },
+        stringResource(R.string.cut) to { cut(copy()) },
+        stringResource(R.string.copy) to { copy(); ed.pictureBar = null },
+        stringResource(R.string.delete) to { ed.deletePicture(bar.index); vm.edited() },
+        stringResource(R.string.alt_text) to { ed.pictureBar = null; onAltText(bar.index) },
         // Not in every note app's bar; kept last.
-        "Rotate Image" to { vm.rotatePicture(bar.index) },
+        stringResource(R.string.rotate_image) to { vm.rotatePicture(bar.index) },
     )
     MenuBar(bar.bounds, items)
 }
@@ -425,10 +428,10 @@ internal fun OpenFileDialog(name: String, onOpen: () -> Unit, onDismiss: () -> U
                 .background(if (c.dark) Color(0xFF141414) else Color.White, RoundedCornerShape(2.dp))
                 .padding(top = 24.dp, bottom = 13.5.dp),
         ) {
-            DialogTitle("Open this file?")
+            DialogTitle(stringResource(R.string.open_file_title))
             Spacer(Modifier.height(10.dp))
             Text(
-                "\"$name\" will open in another app. Open files only from people and places you trust.",
+                stringResource(R.string.open_file_body, name),
                 color = if (c.dark) Color(0xFFB4B4B4) else Color(0xFF616161),
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
@@ -436,8 +439,8 @@ internal fun OpenFileDialog(name: String, onOpen: () -> Unit, onDismiss: () -> U
             )
             Spacer(Modifier.height(28.dp))
             Row(Modifier.align(Alignment.End).padding(end = 13.4.dp), horizontalArrangement = Arrangement.spacedBy(20.5.dp)) {
-                DialogButton("Cancel", enabled = true, onClick = onDismiss)
-                DialogButton("Open", enabled = true) {
+                DialogButton(stringResource(R.string.cancel), enabled = true, onClick = onDismiss)
+                DialogButton(stringResource(R.string.open), enabled = true) {
                     onDismiss()
                     onOpen()
                 }
@@ -464,15 +467,15 @@ internal fun AltTextDialog(initial: String, onDone: (String) -> Unit, onDismiss:
                 .background(if (c.dark) Color(0xFF141414) else Color.White, RoundedCornerShape(2.dp))
                 .padding(top = 24.dp, bottom = 13.5.dp),
         ) {
-            DialogTitle("Alt Text")
+            DialogTitle(stringResource(R.string.alt_text))
             Spacer(Modifier.height(15.4.dp))
-            FieldLabel("Description")
+            FieldLabel(stringResource(R.string.alt_text_description))
             Spacer(Modifier.height(4.9.dp))
-            DialogField(text, { text = it }, "Description", field, KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), KeyboardActions(), lines = 3)
+            DialogField(text, { text = it }, stringResource(R.string.alt_text_description), field, KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), KeyboardActions(), lines = 3)
             Spacer(Modifier.height(21.1.dp))
             Row(Modifier.align(Alignment.End).padding(end = 13.4.dp), horizontalArrangement = Arrangement.spacedBy(20.5.dp)) {
-                DialogButton("Cancel", enabled = true, onClick = onDismiss)
-                DialogButton("Done", enabled = true, onClick = done)
+                DialogButton(stringResource(R.string.cancel), enabled = true, onClick = onDismiss)
+                DialogButton(stringResource(R.string.done), enabled = true, onClick = done)
             }
         }
     }
