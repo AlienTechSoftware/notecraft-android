@@ -178,7 +178,12 @@
     <string name="send_as">Отправить как</string>
     <string name="delete_page_title">Удалить страницу?</string>
     <string name="delete_page_body">Страница будет перемещена в корзину блокнота.</string>
-    <string name="pdf_too_long">Эта страница слишком длинная для одного PDF: потребуется больше %1$d листов.</string>
+    <plurals name="pdf_too_long">
+        <item quantity="one">Эта страница слишком длинная для одного PDF: потребуется больше %d листа.</item>
+        <item quantity="few">Эта страница слишком длинная для одного PDF: потребуется больше %d листов.</item>
+        <item quantity="many">Эта страница слишком длинная для одного PDF: потребуется больше %d листов.</item>
+        <item quantity="other">Эта страница слишком длинная для одного PDF: потребуется больше %d листа.</item>
+    </plurals>
     <string name="pdf_failed">Не удалось создать PDF.</string>
     <string name="page_no_link">У этой страницы нет ссылки.</string>
     <string name="recording_time">Запись %1$d:%2$02d</string>
@@ -203,7 +208,19 @@
     <string name="find_position">%1$d из %2$d</string>
     <string name="find_previous">Предыдущее совпадение</string>
     <string name="find_next">Следующее совпадение</string>
-    <string name="table_too_big">В этой таблице %1$d строк и %2$d столбцов — больше, чем можно показать или изменить здесь. Показаны первые %3$d строк и %4$d столбцов; остальное сохраняется как есть.</string>
+    <string name="table_too_big">В этой таблице %1$s и %2$s — больше, чем можно показать или изменить здесь. Показано начало: %3$s и %4$s; остальное сохраняется как есть.</string>
+    <plurals name="table_rows">
+        <item quantity="one">%d строка</item>
+        <item quantity="few">%d строки</item>
+        <item quantity="many">%d строк</item>
+        <item quantity="other">%d строки</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="one">%d столбец</item>
+        <item quantity="few">%d столбца</item>
+        <item quantity="many">%d столбцов</item>
+        <item quantity="other">%d столбца</item>
+    </plurals>
     <string name="new_section_group">Новая группа разделов</string>
     <string name="refresh">Обновить</string>
     <string name="delete_section_group">Удалить группу разделов</string>

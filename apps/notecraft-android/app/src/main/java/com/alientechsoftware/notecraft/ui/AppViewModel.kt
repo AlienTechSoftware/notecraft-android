@@ -1,5 +1,6 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import com.alientechsoftware.notecraft.R
 import android.app.Application
@@ -78,6 +79,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Shows the string resource [id] as the app's message. */
     fun say(@StringRes id: Int, vararg args: Any) {
         message = str(id, *args)
+    }
+
+    /** Shows the plural resource [id] for [count] as the app's message. */
+    fun sayPlural(@PluralsRes id: Int, count: Int, vararg args: Any) {
+        message = getApplication<Application>().resources.getQuantityString(id, count, *args)
     }
     var editor by mutableStateOf<PageEditor?>(null)
         private set

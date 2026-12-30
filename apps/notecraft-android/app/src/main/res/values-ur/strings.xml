@@ -178,7 +178,10 @@
     <string name="send_as">اس طرح بھیجیں</string>
     <string name="delete_page_title">صفحہ حذف کریں؟</string>
     <string name="delete_page_body">صفحہ نوٹ بک کی ری سائیکل بن میں چلا جاتا ہے۔</string>
-    <string name="pdf_too_long">یہ صفحہ ایک PDF کے لیے بہت لمبا ہے: اس کے لیے %1$d سے زیادہ شیٹیں درکار ہوں گی۔</string>
+    <plurals name="pdf_too_long">
+        <item quantity="one">یہ صفحہ ایک PDF کے لیے بہت لمبا ہے: اس کے لیے %d سے زیادہ شیٹیں درکار ہوں گی۔</item>
+        <item quantity="other">یہ صفحہ ایک PDF کے لیے بہت لمبا ہے: اس کے لیے %d سے زیادہ شیٹیں درکار ہوں گی۔</item>
+    </plurals>
     <string name="pdf_failed">PDF نہیں بن سکی۔</string>
     <string name="page_no_link">اس صفحے کا کوئی لنک نہیں ہے۔</string>
     <string name="recording_time">ریکارڈنگ %1$d:%2$02d</string>
@@ -203,7 +206,15 @@
     <string name="find_position">%2$d میں سے %1$d</string>
     <string name="find_previous">پچھلا میچ</string>
     <string name="find_next">اگلا میچ</string>
-    <string name="table_too_big">اس جدول میں %1$d قطاریں اور %2$d کالم ہیں، جو یہاں دکھائے یا بدلے جا سکنے سے زیادہ ہیں۔ اس کی پہلی %3$d قطاریں اور %4$d کالم دکھائے گئے ہیں؛ باقی جیسا ہے ویسا رکھا گیا ہے۔</string>
+    <string name="table_too_big">اس جدول میں %1$s اور %2$s ہیں، جو یہاں دکھائے یا بدلے جا سکنے سے زیادہ ہیں۔ اس کی پہلی %3$s اور %4$s دکھائے گئے ہیں؛ باقی جیسا ہے ویسا رکھا گیا ہے۔</string>
+    <plurals name="table_rows">
+        <item quantity="one">%d قطار</item>
+        <item quantity="other">%d قطاریں</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="one">%d کالم</item>
+        <item quantity="other">%d کالم</item>
+    </plurals>
     <string name="new_section_group">نیا سیکشن گروپ</string>
     <string name="refresh">ریفریش کریں</string>
     <string name="delete_section_group">سیکشن گروپ حذف کریں</string>

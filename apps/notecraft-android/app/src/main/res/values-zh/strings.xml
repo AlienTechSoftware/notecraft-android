@@ -178,7 +178,9 @@
     <string name="send_as">发送为</string>
     <string name="delete_page_title">要删除页面吗？</string>
     <string name="delete_page_body">页面将移到笔记本的回收站。</string>
-    <string name="pdf_too_long">此页面太长，无法放进一个 PDF：需要超过 %1$d 页纸。</string>
+    <plurals name="pdf_too_long">
+        <item quantity="other">此页面太长，无法放进一个 PDF：需要超过 %d 页纸。</item>
+    </plurals>
     <string name="pdf_failed">无法生成 PDF。</string>
     <string name="page_no_link">此页面没有链接。</string>
     <string name="recording_time">正在录音 %1$d:%2$02d</string>
@@ -203,7 +205,13 @@
     <string name="find_position">第 %1$d 个，共 %2$d 个</string>
     <string name="find_previous">上一个匹配项</string>
     <string name="find_next">下一个匹配项</string>
-    <string name="table_too_big">此表格有 %1$d 行 %2$d 列，超出了这里可以显示或修改的范围。这里显示前 %3$d 行和前 %4$d 列，其余部分保持不变。</string>
+    <string name="table_too_big">此表格有 %1$s %2$s，超出了这里可以显示或修改的范围。这里显示前 %3$s和前 %4$s，其余部分保持不变。</string>
+    <plurals name="table_rows">
+        <item quantity="other">%d 行</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="other">%d 列</item>
+    </plurals>
     <string name="new_section_group">新建章节分组</string>
     <string name="refresh">刷新</string>
     <string name="delete_section_group">删除章节分组</string>

@@ -1,5 +1,6 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.alientechsoftware.notecraft.R
 import android.Manifest
@@ -523,7 +524,7 @@ private suspend fun sendPage(context: android.content.Context, vm: AppViewModel,
             }
             val file = made.getOrNull()
             if (file == null) {
-                if (made.exceptionOrNull() is PagePdf.TooLong) vm.say(R.string.pdf_too_long, PagePdf.MAX_SHEETS) else vm.say(R.string.pdf_failed)
+                if (made.exceptionOrNull() is PagePdf.TooLong) vm.sayPlural(R.plurals.pdf_too_long, PagePdf.MAX_SHEETS, PagePdf.MAX_SHEETS) else vm.say(R.string.pdf_failed)
                 return
             }
             val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
@@ -1433,10 +1434,18 @@ private fun LargeTable(block: Block) {
     val c = LocalChrome.current
     val (rows, columns) = TableEdit.size(block)
     val shown = remember(block) { TableEdit.preview(block) }
+    val shownRows = TableEdit.rowCount(shown)
+    val shownColumns = TableEdit.columnCount(shown)
     Column {
         TableBlock(shown)
         Text(
-            stringResource(R.string.table_too_big, rows, columns, TableEdit.rowCount(shown), TableEdit.columnCount(shown)),
+            stringResource(
+                R.string.table_too_big,
+                pluralStringResource(R.plurals.table_rows, rows, rows),
+                pluralStringResource(R.plurals.table_columns, columns, columns),
+                pluralStringResource(R.plurals.table_rows, shownRows, shownRows),
+                pluralStringResource(R.plurals.table_columns, shownColumns, shownColumns),
+            ),
             color = c.muted,
             fontSize = 13.sp,
         )

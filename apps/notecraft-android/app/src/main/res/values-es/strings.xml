@@ -178,7 +178,11 @@
     <string name="send_as">Enviar como</string>
     <string name="delete_page_title">¿Eliminar la página?</string>
     <string name="delete_page_body">La página va a la papelera de reciclaje del cuaderno.</string>
-    <string name="pdf_too_long">Esta página es demasiado larga para un PDF: ocuparía más de %1$d hojas.</string>
+    <plurals name="pdf_too_long">
+        <item quantity="one">Esta página es demasiado larga para un PDF: ocuparía más de %d hoja.</item>
+        <item quantity="many">Esta página es demasiado larga para un PDF: ocuparía más de %d hojas.</item>
+        <item quantity="other">Esta página es demasiado larga para un PDF: ocuparía más de %d hojas.</item>
+    </plurals>
     <string name="pdf_failed">No se pudo crear el PDF.</string>
     <string name="page_no_link">Esta página no tiene vínculo.</string>
     <string name="recording_time">Grabando %1$d:%2$02d</string>
@@ -203,7 +207,17 @@
     <string name="find_position">%1$d de %2$d</string>
     <string name="find_previous">Coincidencia anterior</string>
     <string name="find_next">Coincidencia siguiente</string>
-    <string name="table_too_big">Esta tabla tiene %1$d filas y %2$d columnas, más de las que se pueden mostrar o cambiar aquí. Se muestran sus primeras %3$d filas y %4$d columnas; el resto se conserva tal cual.</string>
+    <string name="table_too_big">Esta tabla tiene %1$s y %2$s, más de lo que se puede mostrar o cambiar aquí. Se muestra el principio (%3$s y %4$s); el resto se conserva tal cual.</string>
+    <plurals name="table_rows">
+        <item quantity="one">%d fila</item>
+        <item quantity="many">%d filas</item>
+        <item quantity="other">%d filas</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="one">%d columna</item>
+        <item quantity="many">%d columnas</item>
+        <item quantity="other">%d columnas</item>
+    </plurals>
     <string name="new_section_group">Nuevo grupo de secciones</string>
     <string name="refresh">Actualizar</string>
     <string name="delete_section_group">Eliminar grupo de secciones</string>
