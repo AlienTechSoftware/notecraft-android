@@ -178,7 +178,10 @@
     <string name="send_as">Senden als</string>
     <string name="delete_page_title">Seite löschen?</string>
     <string name="delete_page_body">Die Seite wird in den Papierkorb des Notizbuchs verschoben.</string>
-    <string name="pdf_too_long">Diese Seite ist zu lang für ein PDF: Sie würde mehr als %1$d Blätter benötigen.</string>
+    <plurals name="pdf_too_long">
+        <item quantity="one">Diese Seite ist zu lang für ein PDF: Sie würde mehr als %d Blatt benötigen.</item>
+        <item quantity="other">Diese Seite ist zu lang für ein PDF: Sie würde mehr als %d Blätter benötigen.</item>
+    </plurals>
     <string name="pdf_failed">Das PDF konnte nicht erstellt werden.</string>
     <string name="page_no_link">Diese Seite hat keinen Link.</string>
     <string name="recording_time">Aufnahme %1$d:%2$02d</string>
@@ -203,7 +206,15 @@
     <string name="find_position">%1$d von %2$d</string>
     <string name="find_previous">Vorheriger Treffer</string>
     <string name="find_next">Nächster Treffer</string>
-    <string name="table_too_big">Diese Tabelle hat %1$d Zeilen und %2$d Spalten, mehr als hier angezeigt oder geändert werden kann. Die ersten %3$d Zeilen und %4$d Spalten werden angezeigt; der Rest bleibt unverändert.</string>
+    <string name="table_too_big">Diese Tabelle hat %1$s und %2$s, mehr als hier angezeigt oder geändert werden kann. Die ersten %3$s und %4$s werden angezeigt; der Rest bleibt unverändert.</string>
+    <plurals name="table_rows">
+        <item quantity="one">%d Zeile</item>
+        <item quantity="other">%d Zeilen</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="one">%d Spalte</item>
+        <item quantity="other">%d Spalten</item>
+    </plurals>
     <string name="new_section_group">Neue Abschnittsgruppe</string>
     <string name="refresh">Aktualisieren</string>
     <string name="delete_section_group">Abschnittsgruppe löschen</string>

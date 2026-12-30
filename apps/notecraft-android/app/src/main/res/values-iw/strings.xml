@@ -178,7 +178,11 @@
     <string name="send_as">שלח בתור</string>
     <string name="delete_page_title">למחוק את הדף?</string>
     <string name="delete_page_body">הדף עובר לסל המיחזור של המחברת.</string>
-    <string name="pdf_too_long">הדף ארוך מדי לקובץ PDF אחד: הוא יתפרס על יותר מ־%1$d גיליונות.</string>
+    <plurals name="pdf_too_long">
+        <item quantity="one">הדף ארוך מדי לקובץ PDF אחד: הוא יתפרס על יותר מגיליון אחד.</item>
+        <item quantity="two">הדף ארוך מדי לקובץ PDF אחד: הוא יתפרס על יותר משני גיליונות.</item>
+        <item quantity="other">הדף ארוך מדי לקובץ PDF אחד: הוא יתפרס על יותר מ־%d גיליונות.</item>
+    </plurals>
     <string name="pdf_failed">לא ניתן היה ליצור את קובץ ה־PDF.</string>
     <string name="page_no_link">לדף הזה אין קישור.</string>
     <string name="recording_time">מקליט %1$d:%2$02d</string>
@@ -203,7 +207,17 @@
     <string name="find_position">%1$d מתוך %2$d</string>
     <string name="find_previous">ההתאמה הקודמת</string>
     <string name="find_next">ההתאמה הבאה</string>
-    <string name="table_too_big">בטבלה הזו %1$d שורות ו־%2$d עמודות, יותר ממה שאפשר להציג או לשנות כאן. מוצגות %3$d השורות ו־%4$d העמודות הראשונות; השאר נשמר כמו שהוא.</string>
+    <string name="table_too_big">בטבלה הזו %1$s ו־%2$s, יותר ממה שאפשר להציג או לשנות כאן. מוצג רק החלק הראשון: %3$s ו־%4$s; השאר נשמר כמו שהוא.</string>
+    <plurals name="table_rows">
+        <item quantity="one">שורה אחת</item>
+        <item quantity="two">שתי שורות</item>
+        <item quantity="other">%d שורות</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="one">עמודה אחת</item>
+        <item quantity="two">שתי עמודות</item>
+        <item quantity="other">%d עמודות</item>
+    </plurals>
     <string name="new_section_group">קבוצת מקטעים חדשה</string>
     <string name="refresh">רענן</string>
     <string name="delete_section_group">מחק קבוצת מקטעים</string>

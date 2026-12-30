@@ -178,7 +178,14 @@
     <string name="send_as">إرسال كـ</string>
     <string name="delete_page_title">هل تريد حذف الصفحة؟</string>
     <string name="delete_page_body">تنتقل الصفحة إلى سلة محذوفات الدفتر.</string>
-    <string name="pdf_too_long">هذه الصفحة أطول من أن تكون في ملف PDF واحد: ستحتاج إلى أكثر من %1$d ورقة.</string>
+    <plurals name="pdf_too_long">
+        <item quantity="zero">هذه الصفحة أطول من أن تكون في ملف PDF واحد: ستحتاج إلى أكثر من %d ورقة.</item>
+        <item quantity="one">هذه الصفحة أطول من أن تكون في ملف PDF واحد: ستحتاج إلى أكثر من ورقة واحدة.</item>
+        <item quantity="two">هذه الصفحة أطول من أن تكون في ملف PDF واحد: ستحتاج إلى أكثر من ورقتين.</item>
+        <item quantity="few">هذه الصفحة أطول من أن تكون في ملف PDF واحد: ستحتاج إلى أكثر من %d أوراق.</item>
+        <item quantity="many">هذه الصفحة أطول من أن تكون في ملف PDF واحد: ستحتاج إلى أكثر من %d ورقة.</item>
+        <item quantity="other">هذه الصفحة أطول من أن تكون في ملف PDF واحد: ستحتاج إلى أكثر من %d ورقة.</item>
+    </plurals>
     <string name="pdf_failed">تعذّر إنشاء ملف PDF.</string>
     <string name="page_no_link">ليس لهذه الصفحة ارتباط.</string>
     <string name="recording_time">جارٍ التسجيل %1$d:%2$02d</string>
@@ -203,7 +210,23 @@
     <string name="find_position">%1$d من %2$d</string>
     <string name="find_previous">التطابق السابق</string>
     <string name="find_next">التطابق التالي</string>
-    <string name="table_too_big">يحتوي هذا الجدول على %1$d صفًا و%2$d عمودًا، وهذا أكثر مما يمكن عرضه أو تغييره هنا. تُعرض أول %3$d صفًا و%4$d عمودًا، ويبقى الباقي كما هو.</string>
+    <string name="table_too_big">يحتوي هذا الجدول على %1$s و%2$s، وهذا أكثر مما يمكن عرضه أو تغييره هنا. تُعرض أول %3$s و%4$s، ويبقى الباقي كما هو.</string>
+    <plurals name="table_rows">
+        <item quantity="zero">%d صف</item>
+        <item quantity="one">صف واحد</item>
+        <item quantity="two">صفين</item>
+        <item quantity="few">%d صفوف</item>
+        <item quantity="many">%d صفًا</item>
+        <item quantity="other">%d صف</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="zero">%d عمود</item>
+        <item quantity="one">عمود واحد</item>
+        <item quantity="two">عمودين</item>
+        <item quantity="few">%d أعمدة</item>
+        <item quantity="many">%d عمودًا</item>
+        <item quantity="other">%d عمود</item>
+    </plurals>
     <string name="new_section_group">مجموعة أقسام جديدة</string>
     <string name="refresh">تحديث</string>
     <string name="delete_section_group">حذف مجموعة الأقسام</string>

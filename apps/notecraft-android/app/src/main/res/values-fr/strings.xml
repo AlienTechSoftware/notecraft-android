@@ -178,7 +178,11 @@
     <string name="send_as">Envoyer en tant que</string>
     <string name="delete_page_title">Supprimer la page ?</string>
     <string name="delete_page_body">La page va dans la corbeille du carnet.</string>
-    <string name="pdf_too_long">Cette page est trop longue pour un seul PDF : il faudrait plus de %1$d feuilles.</string>
+    <plurals name="pdf_too_long">
+        <item quantity="one">Cette page est trop longue pour un seul PDF : il faudrait plus de %d feuille.</item>
+        <item quantity="many">Cette page est trop longue pour un seul PDF : il faudrait plus de %d feuilles.</item>
+        <item quantity="other">Cette page est trop longue pour un seul PDF : il faudrait plus de %d feuilles.</item>
+    </plurals>
     <string name="pdf_failed">Le PDF n\'a pas pu être créé.</string>
     <string name="page_no_link">Cette page n\'a pas de lien.</string>
     <string name="recording_time">Enregistrement %1$d:%2$02d</string>
@@ -203,7 +207,17 @@
     <string name="find_position">%1$d sur %2$d</string>
     <string name="find_previous">Correspondance précédente</string>
     <string name="find_next">Correspondance suivante</string>
-    <string name="table_too_big">Ce tableau a %1$d lignes et %2$d colonnes, plus que ce qui peut être affiché ou modifié ici. Ses %3$d premières lignes et %4$d premières colonnes sont affichées ; le reste est conservé tel quel.</string>
+    <string name="table_too_big">Ce tableau a %1$s et %2$s, plus que ce qui peut être affiché ou modifié ici. Le début est affiché (%3$s et %4$s) ; le reste est conservé tel quel.</string>
+    <plurals name="table_rows">
+        <item quantity="one">%d ligne</item>
+        <item quantity="many">%d lignes</item>
+        <item quantity="other">%d lignes</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="one">%d colonne</item>
+        <item quantity="many">%d colonnes</item>
+        <item quantity="other">%d colonnes</item>
+    </plurals>
     <string name="new_section_group">Nouveau groupe de sections</string>
     <string name="refresh">Actualiser</string>
     <string name="delete_section_group">Supprimer le groupe de sections</string>

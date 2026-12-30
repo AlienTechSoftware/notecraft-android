@@ -178,7 +178,10 @@
     <string name="send_as">इस रूप में भेजें</string>
     <string name="delete_page_title">पृष्ठ हटाएँ?</string>
     <string name="delete_page_body">पृष्ठ नोटबुक के रीसायकल बिन में चला जाता है।</string>
-    <string name="pdf_too_long">यह पृष्ठ एक PDF के लिए बहुत लंबा है: इसमें %1$d से ज़्यादा शीट लगेंगी।</string>
+    <plurals name="pdf_too_long">
+        <item quantity="one">यह पृष्ठ एक PDF के लिए बहुत लंबा है: इसमें %d से ज़्यादा शीट लगेंगी।</item>
+        <item quantity="other">यह पृष्ठ एक PDF के लिए बहुत लंबा है: इसमें %d से ज़्यादा शीट लगेंगी।</item>
+    </plurals>
     <string name="pdf_failed">PDF नहीं बनाई जा सकी।</string>
     <string name="page_no_link">इस पृष्ठ का कोई लिंक नहीं है।</string>
     <string name="recording_time">रिकॉर्डिंग %1$d:%2$02d</string>
@@ -203,7 +206,15 @@
     <string name="find_position">%2$d में से %1$d</string>
     <string name="find_previous">पिछला मिलान</string>
     <string name="find_next">अगला मिलान</string>
-    <string name="table_too_big">इस तालिका में %1$d पंक्तियाँ और %2$d स्तंभ हैं, जो यहाँ दिखाए या बदले जा सकने से ज़्यादा हैं। इसकी पहली %3$d पंक्तियाँ और %4$d स्तंभ दिखाए गए हैं; बाकी जैसा है वैसा रखा गया है।</string>
+    <string name="table_too_big">इस तालिका में %1$s और %2$s हैं, जो यहाँ दिखाए या बदले जा सकने से ज़्यादा हैं। इसकी पहली %3$s और %4$s दिखाए गए हैं; बाकी जैसा है वैसा रखा गया है।</string>
+    <plurals name="table_rows">
+        <item quantity="one">%d पंक्ति</item>
+        <item quantity="other">%d पंक्तियाँ</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="one">%d स्तंभ</item>
+        <item quantity="other">%d स्तंभ</item>
+    </plurals>
     <string name="new_section_group">नया खंड समूह</string>
     <string name="refresh">रीफ़्रेश करें</string>
     <string name="delete_section_group">खंड समूह हटाएँ</string>

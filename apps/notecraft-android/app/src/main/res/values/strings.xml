@@ -179,7 +179,10 @@
     <string name="send_as">Send as</string>
     <string name="delete_page_title">Delete page?</string>
     <string name="delete_page_body">The page goes to the notebook\'s recycle bin.</string>
-    <string name="pdf_too_long">This page is too long for one PDF: it would take more than %1$d sheets.</string>
+    <plurals name="pdf_too_long">
+        <item quantity="one">This page is too long for one PDF: it would take more than %d sheet.</item>
+        <item quantity="other">This page is too long for one PDF: it would take more than %d sheets.</item>
+    </plurals>
     <string name="pdf_failed">The PDF could not be made.</string>
     <string name="page_no_link">This page has no link.</string>
     <string name="recording_time">Recording \u0020%1$d:%2$02d</string>
@@ -204,7 +207,15 @@
     <string name="find_position">%1$d of %2$d</string>
     <string name="find_previous">Previous match</string>
     <string name="find_next">Next match</string>
-    <string name="table_too_big">This table has %1$d rows and %2$d columns, more than can be shown or changed here. Its first %3$d rows and %4$d columns are shown; the rest is kept as it is.</string>
+    <string name="table_too_big">This table has %1$s and %2$s, more than can be shown or changed here. Its first %3$s and %4$s are shown; the rest is kept as it is.</string>
+    <plurals name="table_rows">
+        <item quantity="one">%d row</item>
+        <item quantity="other">%d rows</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="one">%d column</item>
+        <item quantity="other">%d columns</item>
+    </plurals>
     <string name="new_section_group">New section group</string>
     <string name="refresh">Refresh</string>
     <string name="delete_section_group">Delete section group</string>

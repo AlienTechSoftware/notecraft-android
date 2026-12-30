@@ -178,7 +178,9 @@
     <string name="send_as">보낼 형식</string>
     <string name="delete_page_title">페이지를 삭제하시겠습니까?</string>
     <string name="delete_page_body">페이지는 노트북의 휴지통으로 이동합니다.</string>
-    <string name="pdf_too_long">이 페이지는 PDF 하나로 만들기에 너무 깁니다. %1$d장을 넘게 됩니다.</string>
+    <plurals name="pdf_too_long">
+        <item quantity="other">이 페이지는 PDF 하나로 만들기에 너무 깁니다. %d장을 넘게 됩니다.</item>
+    </plurals>
     <string name="pdf_failed">PDF를 만들 수 없습니다.</string>
     <string name="page_no_link">이 페이지에는 링크가 없습니다.</string>
     <string name="recording_time">녹음 중 %1$d:%2$02d</string>
@@ -203,7 +205,13 @@
     <string name="find_position">%2$d개 중 %1$d</string>
     <string name="find_previous">이전 일치 항목</string>
     <string name="find_next">다음 일치 항목</string>
-    <string name="table_too_big">이 표에는 %1$d개 행과 %2$d개 열이 있어 여기에서 표시하거나 변경할 수 있는 양을 넘습니다. 처음 %3$d개 행과 %4$d개 열을 표시하며 나머지는 그대로 보존됩니다.</string>
+    <string name="table_too_big">이 표에는 %1$s과 %2$s이 있어 여기에서 표시하거나 변경할 수 있는 양을 넘습니다. 처음 %3$s과 %4$s을 표시하며 나머지는 그대로 보존됩니다.</string>
+    <plurals name="table_rows">
+        <item quantity="other">%d개 행</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="other">%d개 열</item>
+    </plurals>
     <string name="new_section_group">새 섹션 그룹</string>
     <string name="refresh">새로 고침</string>
     <string name="delete_section_group">섹션 그룹 삭제</string>

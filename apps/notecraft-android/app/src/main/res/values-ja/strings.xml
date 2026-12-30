@@ -178,7 +178,9 @@
     <string name="send_as">送信形式</string>
     <string name="delete_page_title">ページを削除しますか?</string>
     <string name="delete_page_body">ページはノートブックのごみ箱に移動します。</string>
-    <string name="pdf_too_long">このページは長すぎて 1 つの PDF にできません。%1$d 枚を超えてしまいます。</string>
+    <plurals name="pdf_too_long">
+        <item quantity="other">このページは長すぎて 1 つの PDF にできません。%d 枚を超えてしまいます。</item>
+    </plurals>
     <string name="pdf_failed">PDF を作成できませんでした。</string>
     <string name="page_no_link">このページにはリンクがありません。</string>
     <string name="recording_time">録音中 %1$d:%2$02d</string>
@@ -203,7 +205,13 @@
     <string name="find_position">%1$d / %2$d</string>
     <string name="find_previous">前の一致箇所</string>
     <string name="find_next">次の一致箇所</string>
-    <string name="table_too_big">この表は %1$d 行 %2$d 列あり、ここで表示・変更できる量を超えています。最初の %3$d 行 %4$d 列を表示しています。残りはそのまま保持されます。</string>
+    <string name="table_too_big">この表は %1$s・%2$s あり、ここで表示・変更できる量を超えています。最初の %3$s・%4$s を表示しています。残りはそのまま保持されます。</string>
+    <plurals name="table_rows">
+        <item quantity="other">%d 行</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="other">%d 列</item>
+    </plurals>
     <string name="new_section_group">新しいセクショングループ</string>
     <string name="refresh">最新の情報に更新</string>
     <string name="delete_section_group">セクショングループを削除</string>

@@ -178,7 +178,10 @@
     <string name="send_as">Şu şekilde gönder</string>
     <string name="delete_page_title">Sayfa silinsin mi?</string>
     <string name="delete_page_body">Sayfa not defterinin geri dönüşüm kutusuna gider.</string>
-    <string name="pdf_too_long">Bu sayfa tek bir PDF için çok uzun: %1$d sayfadan fazla tutar.</string>
+    <plurals name="pdf_too_long">
+        <item quantity="one">Bu sayfa tek bir PDF için çok uzun: %d sayfadan fazla tutar.</item>
+        <item quantity="other">Bu sayfa tek bir PDF için çok uzun: %d sayfadan fazla tutar.</item>
+    </plurals>
     <string name="pdf_failed">PDF oluşturulamadı.</string>
     <string name="page_no_link">Bu sayfanın bağlantısı yok.</string>
     <string name="recording_time">Kaydediliyor %1$d:%2$02d</string>
@@ -203,7 +206,15 @@
     <string name="find_position">%1$d / %2$d</string>
     <string name="find_previous">Önceki Eşleşme</string>
     <string name="find_next">Sonraki Eşleşme</string>
-    <string name="table_too_big">Bu tabloda %1$d satır ve %2$d sütun var; burada gösterilebilecek veya değiştirilebilecekten fazla. İlk %3$d satır ve %4$d sütun gösteriliyor; geri kalanı olduğu gibi korunuyor.</string>
+    <string name="table_too_big">Bu tabloda %1$s ve %2$s var; burada gösterilebilecek veya değiştirilebilecekten fazla. İlk %3$s ve %4$s gösteriliyor; geri kalanı olduğu gibi korunuyor.</string>
+    <plurals name="table_rows">
+        <item quantity="one">%d satır</item>
+        <item quantity="other">%d satır</item>
+    </plurals>
+    <plurals name="table_columns">
+        <item quantity="one">%d sütun</item>
+        <item quantity="other">%d sütun</item>
+    </plurals>
     <string name="new_section_group">Yeni bölüm grubu</string>
     <string name="refresh">Yenile</string>
     <string name="delete_section_group">Bölüm grubunu sil</string>
