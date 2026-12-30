@@ -1,5 +1,7 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.compose.ui.res.stringResource
+import com.alientechsoftware.notecraft.R
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -75,12 +77,12 @@ internal class CardTextMenu : TextContextMenuProvider {
     }
 
     companion object {
-        /** The card's items in its order, with the words it shows. */
+        /** The card's items in its order, with the words it shows (string resources). */
         val ORDER = listOf(
-            TextContextMenuKeys.CutKey to "Cut",
-            TextContextMenuKeys.CopyKey to "Copy",
-            TextContextMenuKeys.PasteKey to "Paste",
-            TextContextMenuKeys.SelectAllKey to "Select All",
+            TextContextMenuKeys.CutKey to R.string.cut,
+            TextContextMenuKeys.CopyKey to R.string.copy,
+            TextContextMenuKeys.PasteKey to R.string.paste,
+            TextContextMenuKeys.SelectAllKey to R.string.select_all,
         )
     }
 }
@@ -113,7 +115,7 @@ private val SIDE_MARGIN = 9.dp
 private fun MenuCard(shown: CardTextMenu.Shown, host: LayoutCoordinates) {
     val components = shown.data.data().components
     val items = CardTextMenu.ORDER.mapNotNull { (key, label) ->
-        components.firstOrNull { it.key == key && it is TextContextMenuItem }?.let { item -> label to { (item as TextContextMenuItem).onClick(shown.session) } }
+        components.firstOrNull { it.key == key && it is TextContextMenuItem }?.let { item -> stringResource(label) to { (item as TextContextMenuItem).onClick(shown.session) } }
     }
     if (items.isEmpty()) return
     val bounds = runCatching { shown.data.contentBounds(host) }.getOrNull() ?: return

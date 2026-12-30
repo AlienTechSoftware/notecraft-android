@@ -1,5 +1,7 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.compose.ui.res.stringResource
+import com.alientechsoftware.notecraft.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -119,11 +121,11 @@ private fun SearchScreen(vm: AppViewModel) {
                 Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(3.dp)).background(field),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(50.dp, 48.dp).clickable(role = Role.Button, onClickLabel = "Back") { vm.back() }, contentAlignment = Alignment.Center) {
-                    Icon(NoteIcons.Arrow, contentDescription = "Back", tint = c.navText, modifier = Modifier.size(24.dp))
+                Box(Modifier.size(50.dp, 48.dp).clickable(role = Role.Button, onClickLabel = stringResource(R.string.back)) { vm.back() }, contentAlignment = Alignment.Center) {
+                    Icon(NoteIcons.Arrow, contentDescription = stringResource(R.string.back), tint = c.navText, modifier = Modifier.size(24.dp))
                 }
                 Box(Modifier.weight(1f).padding(start = 16.dp), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text("Search", color = c.muted, fontSize = 17.sp)
+                    if (query.isEmpty()) Text(stringResource(R.string.search), color = c.muted, fontSize = 17.sp)
                     BasicTextField(
                         value = query,
                         onValueChange = { query = it },
@@ -136,10 +138,10 @@ private fun SearchScreen(vm: AppViewModel) {
                     )
                 }
                 if (query.isNotEmpty()) {
-                    Box(Modifier.size(60.dp, 48.dp).clickable(role = Role.Button, onClickLabel = "Clear") { query = "" }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(60.dp, 48.dp).clickable(role = Role.Button, onClickLabel = stringResource(R.string.clear)) { query = "" }, contentAlignment = Alignment.Center) {
                         // A filled round button with the cross cut out of it.
                         Box(Modifier.size(20.dp).background(if (c.dark) Color(0xFF6E6E6E) else Color(0xFF8A8886), CircleShape), contentAlignment = Alignment.Center) {
-                            Icon(NoteIcons.Close, contentDescription = "Clear", tint = field, modifier = Modifier.size(14.dp))
+                            Icon(NoteIcons.Close, contentDescription = stringResource(R.string.clear), tint = field, modifier = Modifier.size(14.dp))
                         }
                     }
                 }
@@ -152,12 +154,14 @@ private fun SearchScreen(vm: AppViewModel) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val full = maxWidth
         Row(Modifier.fillMaxSize()) {
+        val inTitleLabel = stringResource(R.string.search_in_title)
+        val inTextLabel = stringResource(R.string.search_in_text)
         LazyColumn(if (beside != null) Modifier.width(159.dp).fillMaxHeight() else Modifier.weight(1f)) {
-            for ((heading, hits) in listOf("In title" to inTitle, "In page text" to inText)) {
+            for ((heading, hits) in listOf(inTitleLabel to inTitle, inTextLabel to inText)) {
                 if (hits.isEmpty()) continue
                 item(key = heading) {
                     Text(
-                        "${heading.uppercase()}: $q (${hits.size})",
+                        stringResource(R.string.search_heading, heading.uppercase(), q, hits.size),
                         color = c.muted,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -168,7 +172,7 @@ private fun SearchScreen(vm: AppViewModel) {
                     val section = vm.sectionOf(hit.path)
                     val index = section?.let { s -> vm.parentOf(s.path)?.children?.indexOf(s) } ?: 0
                     PageHitRow(
-                        title = hit.title.ifBlank { "Untitled page" },
+                        title = hit.title.ifBlank { stringResource(R.string.untitled_page) },
                         query = q,
                         place = listOfNotNull(section?.title, vm.notebookOf(hit.path)?.title).joinToString(" · "),
                         colour = NoteColors.of(section?.color, index, c.dark),
@@ -181,7 +185,7 @@ private fun SearchScreen(vm: AppViewModel) {
                 }
             }
             if (q.isNotBlank() && vm.searchHits.isEmpty()) {
-                item { Text("No pages found.", color = c.muted, fontSize = 15.sp, modifier = Modifier.padding(16.dp)) }
+                item { Text(stringResource(R.string.search_none), color = c.muted, fontSize = 15.sp, modifier = Modifier.padding(16.dp)) }
             }
         }
         if (beside != null) {
@@ -206,48 +210,49 @@ private fun SettingsScreen(vm: AppViewModel) {
     var welcomeForHelp by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
     var privacy by remember { mutableStateOf(false) }
-    val themeName = mapOf("light" to "Light", "dark" to "Dark", "system" to "System Default")
+    val themeName = mapOf("light" to stringResource(R.string.theme_light), "dark" to stringResource(R.string.theme_dark), "system" to stringResource(R.string.theme_system))
     Column(Modifier.fillMaxSize().background(c.column)) {
-        TopBar("Settings", navIcon = NoteIcons.Arrow, navLabel = "Back", onNav = { vm.back() })
+        TopBar(stringResource(R.string.settings), navIcon = NoteIcons.Arrow, navLabel = stringResource(R.string.back), onNav = { vm.back() })
         // Theme comes last, as phone note apps list it.
         LazyColumn(contentPadding = PaddingValues(top = 4.dp)) {
-            item { SettingRow("New pages are written as", if (vm.defaultFormat == "cmgfm") "Markdown" else "HTML") { formatDialog = true } }
-            item { SettingRow("Add the Welcome notebook", "What NoteCraft can do, in many languages") { welcomeDialog = true } }
-            item { SettingRow("Notebooks folder", vm.notebooksFolder, onClick = null) }
+            item { SettingRow(stringResource(R.string.setting_format), if (vm.defaultFormat == "cmgfm") stringResource(R.string.markdown) else "HTML") { formatDialog = true } }
+            item { SettingRow(stringResource(R.string.add_welcome), stringResource(R.string.add_welcome_hint)) { welcomeDialog = true } }
+            item { SettingRow(stringResource(R.string.notebooks_folder), vm.notebooksFolder, onClick = null) }
             item {
-                SettingRow("Help and Support", "How-to pages in the Welcome notebook") {
+                SettingRow(stringResource(R.string.help), stringResource(R.string.help_hint)) {
                     if (!vm.openHelp()) {
                         welcomeForHelp = true
                         welcomeDialog = true
                     }
                 }
             }
-            item { SettingRow("About", "Version ${com.alientechsoftware.notecraft.BuildConfig.VERSION_NAME}") { about = true } }
-            item { SettingRow("Privacy", "No account, no internet access") { privacy = true } }
-            item { SettingRow("Theme", themeName[vm.themeMode] ?: "System Default") { themeDialog = true } }
+            item { SettingRow(stringResource(R.string.about), stringResource(R.string.version, com.alientechsoftware.notecraft.BuildConfig.VERSION_NAME)) { about = true } }
+            item { SettingRow(stringResource(R.string.privacy), stringResource(R.string.privacy_hint)) { privacy = true } }
+            item { SettingRow(stringResource(R.string.theme), themeName[vm.themeMode] ?: stringResource(R.string.theme_system)) { themeDialog = true } }
         }
     }
     if (themeDialog) {
-        ListDialog("Theme", listOf("light", "dark", "system"), { themeName[it] ?: it }, selected = vm.themeMode, onPick = vm::setTheme) { themeDialog = false }
+        ListDialog(stringResource(R.string.theme), listOf("light", "dark", "system"), { themeName[it] ?: it }, selected = vm.themeMode, onPick = vm::setTheme) { themeDialog = false }
     }
     if (formatDialog) {
-        ListDialog("New pages are written as", listOf("html", "cmgfm"), { if (it == "cmgfm") "Markdown" else "HTML" }, selected = vm.defaultFormat, onPick = { vm.setDefaultFormat(it) }) { formatDialog = false }
+        val markdown = stringResource(R.string.markdown)
+        ListDialog(stringResource(R.string.setting_format), listOf("html", "cmgfm"), { if (it == "cmgfm") markdown else "HTML" }, selected = vm.defaultFormat, onPick = { vm.setDefaultFormat(it) }) { formatDialog = false }
     }
     if (welcomeDialog) {
         val close = {
             welcomeDialog = false
             welcomeForHelp = false
         }
-        AppDialog("Add the Welcome notebook", onDismiss = close, confirm = "HTML", dismiss = null, onConfirm = {
+        AppDialog(stringResource(R.string.add_welcome), onDismiss = close, confirm = "HTML", dismiss = null, onConfirm = {
             vm.addWelcome("html", thenHelp = welcomeForHelp)
             close()
             vm.back()
         }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (welcomeForHelp) Text("Help is a section of the Welcome notebook, which isn't on this phone yet.", color = c.navText)
-                Text("Its pages can be kept as HTML or as Markdown files; both look the same here.", color = c.navText)
+                if (welcomeForHelp) Text(stringResource(R.string.help_needs_welcome), color = c.navText)
+                Text(stringResource(R.string.welcome_formats), color = c.navText)
                 Text(
-                    "AS MARKDOWN",
+                    stringResource(R.string.as_markdown).uppercase(),
                     color = c.accent,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.clickable {
@@ -260,24 +265,24 @@ private fun SettingsScreen(vm: AppViewModel) {
         }
     }
     if (privacy) {
-        AppDialog("Privacy", onDismiss = { privacy = false }, confirm = "OK", dismiss = null, onConfirm = { privacy = false }) {
+        AppDialog(stringResource(R.string.privacy), onDismiss = { privacy = false }, confirm = stringResource(R.string.ok), dismiss = null, onConfirm = { privacy = false }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("NoteCraft can't reach the internet: it doesn't have Android's permission to. It has no account, shows no ads and keeps no record of how you use it.", color = c.navText)
+                Text(stringResource(R.string.privacy_internet), color = c.navText)
                 Text(
-                    "Your notebooks are ordinary files in the notebooks folder on this phone. They leave it only when you send, share or open something in another app, or in the phone's own backup when that is turned on.",
+                    stringResource(R.string.privacy_files),
                     color = c.navText,
                 )
-                Text("The microphone is used only while you record audio on a page.", color = c.muted)
+                Text(stringResource(R.string.privacy_microphone), color = c.muted)
             }
         }
     }
     if (about) {
-        AppDialog("NoteCraft", onDismiss = { about = false }, confirm = "OK", dismiss = null, onConfirm = { about = false }) {
+        AppDialog(stringResource(R.string.app_name), onDismiss = { about = false }, confirm = stringResource(R.string.ok), dismiss = null, onConfirm = { about = false }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Version ${com.alientechsoftware.notecraft.BuildConfig.VERSION_NAME}", color = c.navText)
-                Text("Notebooks are folders of ordinary HTML and Markdown pages, kept in the notebooks folder.", color = c.muted)
-                Text("NoteCraft for Android is the official Android version of NoteCraft, made by AlienTech Software.", color = c.muted)
-                Text("NoteCraft is open source (MIT or Apache-2.0) and not affiliated with Microsoft.", color = c.muted, fontSize = 13.sp)
+                Text(stringResource(R.string.version, com.alientechsoftware.notecraft.BuildConfig.VERSION_NAME), color = c.navText)
+                Text(stringResource(R.string.about_notebooks), color = c.muted)
+                Text(stringResource(R.string.about_official), color = c.muted)
+                Text(stringResource(R.string.about_licence), color = c.muted, fontSize = 13.sp)
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.alientechsoftware.notecraft
 
+import com.alientechsoftware.notecraft.R
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -41,6 +42,6 @@ class TextMenuTest {
 
     @Test
     fun theCardListsTheFourCommandsInOrder() {
-        assertEquals(listOf("Cut", "Copy", "Paste", "Select All"), CardTextMenu.ORDER.map { it.second })
+        assertEquals(listOf(R.string.cut, R.string.copy, R.string.paste, R.string.select_all), CardTextMenu.ORDER.map { it.second })
     }
 }

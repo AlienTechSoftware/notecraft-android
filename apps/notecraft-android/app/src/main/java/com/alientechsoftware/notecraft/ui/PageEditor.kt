@@ -1,5 +1,6 @@
 package com.alientechsoftware.notecraft.ui
 
+import com.alientechsoftware.notecraft.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -1058,12 +1059,12 @@ class PageEditor(val doc: PageDoc) {
 
         private val DATE_LINE = Regex("""(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{1,2} \p{L}+ \d{4}, \d{1,2}:\d{2}""")
 
-        /** The tags a line can carry, by marker word (to-do is a task item, not a tag). */
+        /** The tags a line can carry, by marker word, with the string resource that names them (to-do is a task item, not a tag). */
         val TAGS = listOf(
-            "important" to "Important", "question" to "Question", "remember" to "Remember for later",
-            "definition" to "Definition", "highlight" to "Highlight", "contact" to "Contact",
-            "address" to "Address", "phone" to "Phone number", "website" to "Web site to visit",
-            "idea" to "Idea", "critical" to "Critical",
+            "important" to R.string.tag_important, "question" to R.string.tag_question, "remember" to R.string.tag_remember,
+            "definition" to R.string.tag_definition, "highlight" to R.string.tag_highlight, "contact" to R.string.tag_contact,
+            "address" to R.string.tag_address, "phone" to R.string.tag_phone, "website" to R.string.tag_website,
+            "idea" to R.string.tag_idea, "critical" to R.string.tag_critical,
         )
         private val TAG_IDS = TAGS.map { it.first }.toSet()
 
