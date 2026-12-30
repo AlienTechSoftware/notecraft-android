@@ -1,4 +1,8 @@
 <p align="center">
+  <b>English</b> · <a href="README.es.md">Español</a> · <a href="README.zh.md">中文</a> · <a href="README.ru.md">Русский</a> · <a href="README.ja.md">日本語</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.ko.md">한국어</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.fa.md">فارسی</a> · <a href="README.he.md">עברית</a> · <a href="README.ur.md">اردو</a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
     <img alt="NoteCraft for Android: the official Android version of NoteCraft. A clean-room OneNote recreation for local files and sync on your terms." src="assets/brand/notecraft-social-light.png" width="100%">
@@ -30,6 +34,10 @@
 NoteCraft is a notebook app: notebooks, sections, pages, pictures and attachments are ordinary folders and files on your device. There is no NoteCraft server or account. Sync is your choice.
 
 This repository is the official Android app. It is designed for touch first and for tablets as well as phones: on a wide screen the notebooks, sections and pages sit side by side; on a phone they take one screen at a time. Native gestures, large targets, accessibility and Android platform integration come first. It is not the desktop interface on a phone.
+
+## Languages
+
+The app speaks English, Arabic, Chinese (Simplified), French, German, Hebrew, Hindi, Japanese, Korean, Persian, Russian, Spanish, Turkish and Urdu, following the phone's language or Android 13's per-app language setting. The translations are machine-made and wait for fluent reviewers; see [docs/LOCALIZATION.md](docs/LOCALIZATION.md) to help.
 
 ## Status
 
