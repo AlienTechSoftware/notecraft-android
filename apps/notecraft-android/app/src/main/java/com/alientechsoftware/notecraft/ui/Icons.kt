@@ -13,8 +13,9 @@ import androidx.compose.ui.unit.dp
  * font or image assets). Tinted by the Icon that shows them.
  */
 object NoteIcons {
-    private fun stroked(name: String, vararg paths: String): ImageVector {
-        val b = ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+    /** A line icon; [mirror] flips it in a right-to-left layout (arrows and other icons that point a way). */
+    private fun stroked(name: String, vararg paths: String, mirror: Boolean = false): ImageVector {
+        val b = ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = mirror)
         for (d in paths) {
             b.addPath(
                 pathData = PathParser().parsePathString(d).toNodes(),
@@ -34,13 +35,13 @@ object NoteIcons {
         return b.build()
     }
 
-    val Back by lazy { stroked("back", "M15 5L8 12L15 19") }
-    val Forward by lazy { stroked("forward", "M9 5L16 12L9 19") }
+    val Back by lazy { stroked("back", "M15 5L8 12L15 19", mirror = true) }
+    val Forward by lazy { stroked("forward", "M9 5L16 12L9 19", mirror = true) }
     val Up by lazy { stroked("up", "M5 15L12 8L19 15") }
     val Down by lazy { stroked("down", "M5 9L12 16L19 9") }
 
     /** The arrow that leaves Settings and Search. */
-    val Arrow by lazy { stroked("arrow", "M19.5 12H4.5", "M11 5.5L4.5 12L11 18.5") }
+    val Arrow by lazy { stroked("arrow", "M19.5 12H4.5", "M11 5.5L4.5 12L11 18.5", mirror = true) }
     val Plus by lazy { stroked("plus", "M12 5V19", "M5 12H19") }
     val Search by lazy { stroked("search", "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13", "M15.5 15.5L20 20") }
     val More by lazy {
@@ -58,10 +59,10 @@ object NoteIcons {
     val Bullets by lazy { stroked("bullets", "M9 6H20", "M9 12H20", "M9 18H20", "M4.5 6h0.01", "M4.5 12h0.01", "M4.5 18h0.01") }
     val Numbers by lazy { stroked("numbers", "M10 6H20", "M10 12H20", "M10 18H20", "M4 5L5.5 4V8", "M4 10.5a1.5 1.5 0 0 1 3 0c0 1.5-3 2-3 3.5H7", "M4 16.5H6.5L5 18a1.5 1.5 0 1 1-1 2.5") }
     val Task by lazy { stroked("task", "M5 4H19a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z", "M8 12L11 15L16 9") }
-    val Indent by lazy { stroked("indent", "M11 6H20", "M11 12H20", "M11 18H20", "M4 9L7 12L4 15") }
-    val Outdent by lazy { stroked("outdent", "M11 6H20", "M11 12H20", "M11 18H20", "M7 9L4 12L7 15") }
-    val Undo by lazy { stroked("undo", "M9 14L4 9L9 4", "M4 9H14a6 6 0 0 1 0 12H11") }
-    val Redo by lazy { stroked("redo", "M15 14L20 9L15 4", "M20 9H10a6 6 0 0 0 0 12H13") }
+    val Indent by lazy { stroked("indent", "M11 6H20", "M11 12H20", "M11 18H20", "M4 9L7 12L4 15", mirror = true) }
+    val Outdent by lazy { stroked("outdent", "M11 6H20", "M11 12H20", "M11 18H20", "M7 9L4 12L7 15", mirror = true) }
+    val Undo by lazy { stroked("undo", "M9 14L4 9L9 4", "M4 9H14a6 6 0 0 1 0 12H11", mirror = true) }
+    val Redo by lazy { stroked("redo", "M15 14L20 9L15 4", "M20 9H10a6 6 0 0 0 0 12H13", mirror = true) }
     val Keyboard by lazy { stroked("keyboard", "M3 6H21V18H3Z", "M7 10h0.01", "M11 10h0.01", "M15 10h0.01", "M7 14H17") }
     val Check by lazy { stroked("check", "M5 12L10 17L19 7") }
     val Menu by lazy { stroked("menu", "M4 6H20", "M4 12H20", "M4 18H20") }

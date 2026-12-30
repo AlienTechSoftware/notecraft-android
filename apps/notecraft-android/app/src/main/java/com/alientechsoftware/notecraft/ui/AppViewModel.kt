@@ -1,5 +1,7 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.annotation.StringRes
+import com.alientechsoftware.notecraft.R
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -69,6 +71,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var loading by mutableStateOf(true)
         private set
     var message by mutableStateOf<String?>(null)
+
+    /** A string resource in the app's language. */
+    private fun str(@StringRes id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
+
+    /** Shows the string resource [id] as the app's message. */
+    fun say(@StringRes id: Int, vararg args: Any) {
+        message = str(id, *args)
+    }
     var editor by mutableStateOf<PageEditor?>(null)
         private set
     var searchHits by mutableStateOf<List<SearchHit>>(emptyList())
@@ -192,7 +202,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     asked != null -> openNode(asked)
                     page != null -> openPage(page, fromRecent = prefs.getBoolean("pageFromRecent", false))
                 }
-            }.onFailure { message = it.message ?: "NoteCraft could not open its notebooks folder." }
+            }.onFailure { message = it.message ?: str(R.string.notebooks_folder_failed) }
             loading = false
         }
     }
@@ -202,7 +212,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return withContext(files) {
             runCatching { block(e) }.onFailure {
                 Log.w(TAG, "engine call failed", it)
-                withContext(Dispatchers.Main) { message = it.message ?: "Something went wrong." }
+                withContext(Dispatchers.Main) { message = it.message ?: str(R.string.something_went_wrong) }
             }.getOrNull()
         }
     }
@@ -383,7 +393,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun publishRecent() {
         val pages = recent.take(20).mapNotNull { path ->
             val page = node(path) ?: return@mapNotNull null
-            WidgetPage(path, page.title.ifBlank { "Untitled page" }, listOfNotNull(sectionOf(path)?.title, notebookOf(path)?.title).joinToString(" · "))
+            WidgetPage(path, page.title.ifBlank { str(R.string.untitled_page) }, listOfNotNull(sectionOf(path)?.title, notebookOf(path)?.title).joinToString(" · "))
         }
         runCatching { RecentWidget.store(getApplication(), pages) }
     }
@@ -661,9 +671,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (copied != true) {
             message = when {
-                copied == false -> if (picture) "That picture is too large to add." else "That file is too large to add."
-                picture -> "That picture could not be read."
-                else -> "That file could not be read."
+                copied == false -> str(if (picture) R.string.picture_too_large else R.string.file_too_large)
+                picture -> str(R.string.picture_unreadable)
+                else -> str(R.string.file_unreadable)
             }
             return null
         }
@@ -686,13 +696,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val ed = editor
         if (ed == null) {
             release()
-            message = "Open a page first, then drop pictures onto it."
+            say(R.string.drop_open_page_first)
             return
         }
         // A page that opens read only does not save its pictures: none is copied into its folder.
         if (!ed.editable) {
             release()
-            message = if (ed.doc.readOnly) "This page is locked read only." else "This page opens read only here, so pictures cannot be dropped onto it."
+            say(if (ed.doc.readOnly) R.string.page_locked else R.string.drop_read_only)
             return
         }
         viewModelScope.launch {
@@ -723,7 +733,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 if (staged.isNotEmpty()) {
                     if (!isDropTarget(ed)) {
-                        message = "The editable page changed, so the dropped pictures were not added."
+                        say(R.string.drop_page_changed)
                         return@launch
                     }
                     if (!flushSave()) return@launch
@@ -742,7 +752,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                                 attached += src to alt
                             }
                             if (dropJob?.isActive != true || !isDropTarget(ed)) {
-                                message = "The editable page changed, so the dropped pictures were not added."
+                                say(R.string.drop_page_changed)
                             } else if (attached.isNotEmpty()) {
                                 ed.insertImages(attached)
                                 inserted = true
@@ -758,7 +768,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 if (others > 0 && !copyFailed && isDropTarget(ed)) {
-                    message = "Only pictures can be dropped here from other apps for now."
+                    say(R.string.drop_pictures_only)
                 }
             } finally {
                 release()
@@ -794,7 +804,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             val pages = links?.size ?: 0
             if (pages <= 0) {
-                message = "That file could not be printed out."
+                say(R.string.printout_failed)
                 return@launch
             }
             // The page may have changed while the pages were drawn (or been opened again): the
@@ -822,7 +832,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val turned = withContext(Dispatchers.IO) { runCatching { turnPicture(File(ed.doc.path), block.src, scratch) }.getOrNull() }
                 if (turned == null) {
-                    message = "That picture could not be turned."
+                    say(R.string.rotate_failed)
                     return@launch
                 }
                 val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to turned.absolutePath)) }
@@ -848,7 +858,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to file.absolutePath)) }
             val src = asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() }
             if (src == null) {
-                message = "The recording could not be added to the page."
+                say(R.string.recording_add_failed)
                 return@launch
             }
             withContext(Dispatchers.IO) { file.delete() }
@@ -889,8 +899,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     "item" -> appendLine("  ".repeat(b.depth) + (if (b.task != null) (if (b.task) "[x] " else "[ ] ") else if (b.ordered) "${b.number}. " else "• ") + line)
                     "code", "math" -> appendLine(b.text)
                     "rule" -> appendLine("---")
-                    "image" -> appendLine("[${b.alt.ifBlank { "picture" }}]")
-                    "drawing" -> appendLine("[${b.alt.ifBlank { "drawing" }}]")
+                    "image" -> appendLine("[${b.alt.ifBlank { str(R.string.text_picture) }}]")
+                    "drawing" -> appendLine("[${b.alt.ifBlank { str(R.string.text_drawing) }}]")
                     "table" -> (listOf(b.head) + b.rows).forEach { row -> appendLine(row.joinToString("\t") { cell -> cell.joinToString("") { it.text } }) }
                     else -> appendLine(line)
                 }
@@ -936,7 +946,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val section = navSection ?: defaultSection?.takeIf { node(it)?.isSection == true }
             ?: recent.firstNotNullOfOrNull { sectionOf(it)?.path } ?: tree.firstNotNullOfOrNull { nb -> firstSection(nb)?.path }
         if (section == null) {
-            message = "Make a section first, then add pages to it."
+            say(R.string.make_section_first)
             return@launch
         }
         val path = io { it.runForPath("node.create", mapOf("parent" to section, "kind" to "page")) } ?: return@launch
@@ -1127,7 +1137,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val section = defaultSection?.takeIf { node(it)?.isSection == true }
             ?: recent.firstNotNullOfOrNull { sectionOf(it)?.path } ?: tree.firstNotNullOfOrNull { nb -> firstSection(nb)?.path }
         if (section == null) {
-            message = "Make a section first, then add pages to it."
+            say(R.string.make_section_first)
             return
         }
         val path = io { it.runForPath("node.create", mapOf("parent" to section, "kind" to "page")) }?.takeIf { it.isNotEmpty() } ?: return
@@ -1153,7 +1163,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun followLink(link: String) {
         val path = io { it.followLink(link) }
-        if (path == null) message = "That page isn't in the notebooks on this phone." else openNode(path)
+        if (path == null) say(R.string.page_not_here) else openNode(path)
     }
 
     /** Send > Link: the open page's link, or "" when it has none. */
@@ -1177,7 +1187,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun openNode(path: String) {
         val n = node(path)
         when {
-            n == null -> message = "That page or section is no longer there."
+            n == null -> say(R.string.node_gone)
             n.isPage -> openPage(path, fromRecent = false)
             n.isSection -> {
                 showNav()
@@ -1194,7 +1204,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 notebookOf(path)?.let { selectNotebook(it.path) }
                 selectFolder(n)
             }
-            else -> message = "That can't be opened here."
+            else -> say(R.string.cannot_open_here)
         }
     }
 

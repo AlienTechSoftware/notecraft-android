@@ -210,6 +210,9 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            // en-XA (accented, longer) and ar-XB (right to left), made from the English strings:
+            // text that shows plain English in them was never moved into strings.xml.
+            isPseudoLocalesEnabled = true
         }
         release {
             isMinifyEnabled = true
@@ -231,6 +234,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    androidResources {
+        // The languages with a values-<lang>/strings.xml, for Android 13's per-app language setting.
+        generateLocaleConfig = true
     }
 }
 

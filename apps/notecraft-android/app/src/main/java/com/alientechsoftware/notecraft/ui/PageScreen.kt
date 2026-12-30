@@ -1,5 +1,7 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.compose.ui.res.stringResource
+import com.alientechsoftware.notecraft.R
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -155,7 +157,7 @@ import kotlinx.coroutines.withContext
 /** A point of type on the page, in sp: 11 pt body text is 16 sp, as the phone apps draw it. */
 private const val SP_PER_PT = 16f / 11f
 
-private val TABS = listOf("Home", "Insert", "Draw", "View")
+private val TABS = listOf(R.string.tab_home, R.string.tab_insert, R.string.tab_draw, R.string.tab_view)
 
 /**
  * What another app drags onto the page: a screenshot's preview, a picture in a browser or a
@@ -203,13 +205,13 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
         val pending = photo
         photo = null
         if (taken && pending != null) {
-            if (pending.second == ed.doc.path) vm.attach(android.net.Uri.parse(pending.first), picture = true) else vm.message = "The photo was taken for another page."
+            if (pending.second == ed.doc.path) vm.attach(android.net.Uri.parse(pending.first), picture = true) else vm.say(R.string.photo_other_page)
         }
     }
     val recorder = remember { Recorder(context.applicationContext) }
     var recordingSince by remember { mutableStateOf<Long?>(null) }
     val startRecording = {
-        if (recorder.start()) recordingSince = System.currentTimeMillis() else vm.message = "The microphone could not be opened."
+        if (recorder.start()) recordingSince = System.currentTimeMillis() else vm.say(R.string.microphone_failed)
     }
     // One way to end a recording, whatever ends it; once it has ended, it does nothing.
     val stopRecording: () -> Unit = {
@@ -217,13 +219,13 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
         recorder.stop()?.let { vm.attachRecording(it, ed) }
     }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startRecording() else vm.message = "Recording needs the microphone. It can be allowed in the phone's settings."
+        if (granted) startRecording() else vm.say(R.string.microphone_needed)
     }
     // Leaving the page, or the app, ends a recording and keeps what was said: the app sent to the
     // background stops it as well, though the page stays open behind.
     DisposableEffect(ed) { onDispose { if (recorder.recording) stopRecording() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (recorder.recording) stopRecording() }
-    val title = if (vm.fromRecent) "Recent Pages" else vm.sectionOf(ed.doc.path)?.title.orEmpty()
+    val title = if (vm.fromRecent) stringResource(R.string.recent_pages) else vm.sectionOf(ed.doc.path)?.title.orEmpty()
     val narrow = isNarrow()
     // Narrow phones: the pen in the bar starts drawing with the tool used last.
     var narrowTool by rememberSaveable { mutableIntStateOf(1) }
@@ -255,7 +257,7 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
     val onVoice = {
         val listen = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        if (runCatching { dictate.launch(listen) }.isFailure) vm.message = "This phone has no speech recognition to dictate with."
+        if (runCatching { dictate.launch(listen) }.isFailure) vm.say(R.string.no_speech_recognition)
     }
     // A quick note from the app icon starts with what it was for: words, a to-do, a photo or a recording.
     LaunchedEffect(ed, vm.quickStart) {
@@ -284,38 +286,41 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
             }
         }
     }
+    val undoLabel = stringResource(R.string.undo)
+    val redoLabel = stringResource(R.string.redo)
+    val findLabel = stringResource(R.string.find_on_page)
     val pageMenu = listOf(
-        "Organize" to { organizeDialog = true },
-        "Send" to { sendDialog = true },
-        "Find on Page" to {
+        stringResource(R.string.organize) to { organizeDialog = true },
+        stringResource(R.string.send) to { sendDialog = true },
+        findLabel to {
             drawTool = null
             ed.findAt = 0
             ed.find = ""
         },
-        "Delete page" to { deleteDialog = true },
-        "Add to Home screen" to {
+        stringResource(R.string.delete_page) to { deleteDialog = true },
+        stringResource(R.string.add_to_home) to {
             val page = vm.node(ed.doc.path)
-            if (page == null || !pinToHome(context, page)) vm.message = "This home screen does not take shortcuts."
+            if (page == null || !pinToHome(context, page)) vm.say(R.string.no_home_shortcuts)
         },
-        "Zoom in" to { zoom = (zoom * 1.25f).coerceAtMost(3f) },
-        "Zoom out" to { zoom = (zoom / 1.25f).coerceAtLeast(0.5f) },
-        "Settings" to { vm.open(Screen.Settings) },
+        stringResource(R.string.zoom_in) to { zoom = (zoom * 1.25f).coerceAtMost(3f) },
+        stringResource(R.string.zoom_out) to { zoom = (zoom / 1.25f).coerceAtLeast(0.5f) },
+        stringResource(R.string.settings) to { vm.open(Screen.Settings) },
     )
     val drop = remember(vm, context) { pictureDrop(context, vm) }
     Column(Modifier.fillMaxSize().background(c.ribbon).dragAndDropTarget(shouldStartDragAndDrop = { true }, target = drop)) {
         if (ed.find != null) {
             FindBar(ed) { ed.find = null }
-            if (!narrow) RibbonTabs(TABS, tab) { tab = it }
+            if (!narrow) RibbonTabs(TABS.map { stringResource(it) }, tab) { tab = it }
         } else if (narrow) {
             // A plain bar: back to the list, then Search (Undo and Redo while typing or
             // drawing), the pen, and More, which also holds Undo and Redo.
-            TopBar("", navIcon = NoteIcons.Arrow, navLabel = "Back", onNav = vm::showNav) {
+            TopBar("", navIcon = NoteIcons.Arrow, navLabel = stringResource(R.string.back), onNav = vm::showNav) {
                 val drawing = drawTool != null
                 if (drawing || ed.caretIn || ed.cellIn) {
-                    BarIcon(NoteIcons.Undo, "Undo", enabled = canUndo, onClick = undo)
-                    BarIcon(NoteIcons.Redo, "Redo", enabled = canRedo, onClick = redo)
+                    BarIcon(NoteIcons.Undo, undoLabel, enabled = canUndo, onClick = undo)
+                    BarIcon(NoteIcons.Redo, redoLabel, enabled = canRedo, onClick = redo)
                 } else {
-                    BarIcon(NoteIcons.Search, "Search") { vm.open(Screen.Search) }
+                    BarIcon(NoteIcons.Search, stringResource(R.string.search)) { vm.open(Screen.Search) }
                 }
                 // The pen shows the tool it draws with: the one in use, or the one used last.
                 val shown = drawTool ?: narrowTool
@@ -333,23 +338,23 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
                         focus.clearFocus()
                     }
                 }
-                BarMenu(listOf("Undo" to undo, "Redo" to redo) + pageMenu) { label ->
+                BarMenu(listOf(undoLabel to undo, redoLabel to redo) + pageMenu) { label ->
                     when (label) {
-                        "Undo" -> canUndo
-                        "Redo" -> canRedo
+                        undoLabel -> canUndo
+                        redoLabel -> canRedo
                         else -> true
                     }
                 }
             }
         } else {
-            TopBar(title, navIcon = NoteIcons.Menu, navLabel = "Navigation", onNav = vm::showNav) {
-                BarIcon(NoteIcons.Search, "Search") { vm.open(Screen.Search) }
-                BarIcon(NoteIcons.Undo, "Undo", enabled = canUndo, onClick = undo)
-                BarIcon(NoteIcons.Redo, "Redo", enabled = canRedo, onClick = redo)
+            TopBar(title, navIcon = NoteIcons.Menu, navLabel = stringResource(R.string.navigation), onNav = vm::showNav) {
+                BarIcon(NoteIcons.Search, stringResource(R.string.search)) { vm.open(Screen.Search) }
+                BarIcon(NoteIcons.Undo, undoLabel, enabled = canUndo, onClick = undo)
+                BarIcon(NoteIcons.Redo, redoLabel, enabled = canRedo, onClick = redo)
                 // The wide layout's menu has no Find on Page: Search on the bar does that job.
-                BarMenu(pageMenu.filter { it.first != "Find on Page" })
+                BarMenu(pageMenu.filter { it.first != findLabel })
             }
-            RibbonTabs(TABS, tab) {
+            RibbonTabs(TABS.map { stringResource(it) }, tab) {
                 tab = it
                 if (it != 2) drawTool = null
             }
@@ -428,9 +433,12 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
     }
     // A PDF just put in: kept as a file, or printed out as well.
     vm.insertAs?.let { at ->
+        val attachment = stringResource(R.string.attachment)
+        val printout = stringResource(R.string.printout)
         ListDialog(
-            title = "Insert file as",
+            title = stringResource(R.string.insert_file_as),
             options = listOf("Attachment", "Printout"),
+            label = { if (it == "Printout") printout else attachment },
             onPick = { choice ->
                 vm.insertAs = null
                 if (choice == "Printout") vm.printOut(at)
@@ -461,14 +469,16 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
         }
     }
     if (sendDialog) {
-        ListDialog("Send as", listOf("PDF", "Plain Text", "Link"), onPick = { scope.launch { sendPage(context, vm, ed, it) } }) { sendDialog = false }
+        val plainText = stringResource(R.string.send_plain_text)
+        val link = stringResource(R.string.link)
+        ListDialog(stringResource(R.string.send_as), listOf("PDF", "Plain Text", "Link"), { when (it) { "Plain Text" -> plainText; "Link" -> link; else -> it } }, onPick = { scope.launch { sendPage(context, vm, ed, it) } }) { sendDialog = false }
     }
     if (deleteDialog) {
-        AppDialog("Delete page?", onDismiss = { deleteDialog = false }, confirm = "Delete", onConfirm = {
+        AppDialog(stringResource(R.string.delete_page_title), onDismiss = { deleteDialog = false }, confirm = stringResource(R.string.delete), onConfirm = {
             deleteDialog = false
             vm.node(ed.doc.path)?.let(vm::delete)
         }) {
-            Text("The page goes to the notebook's recycle bin.", color = c.navText)
+            Text(stringResource(R.string.delete_page_body), color = c.navText)
         }
     }
 }
@@ -479,7 +489,7 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
  * a day later).
  */
 private suspend fun sendPage(context: android.content.Context, vm: AppViewModel, ed: PageEditor, how: String) {
-    val title = ed.title.ifBlank { "Untitled page" }
+    val title = ed.title.ifBlank { context.getString(R.string.untitled_page) }
     fun share(send: Intent) {
         send.putExtra(Intent.EXTRA_SUBJECT, title)
         runCatching { context.startActivity(Intent.createChooser(send, null)) }
@@ -513,11 +523,7 @@ private suspend fun sendPage(context: android.content.Context, vm: AppViewModel,
             }
             val file = made.getOrNull()
             if (file == null) {
-                vm.message = if (made.exceptionOrNull() is PagePdf.TooLong) {
-                    "This page is too long for one PDF: it would take more than ${PagePdf.MAX_SHEETS} sheets."
-                } else {
-                    "The PDF could not be made."
-                }
+                if (made.exceptionOrNull() is PagePdf.TooLong) vm.say(R.string.pdf_too_long, PagePdf.MAX_SHEETS) else vm.say(R.string.pdf_failed)
                 return
             }
             val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
@@ -529,7 +535,7 @@ private suspend fun sendPage(context: android.content.Context, vm: AppViewModel,
         }
         "Link" -> {
             val link = vm.pageLink()
-            if (link.isEmpty()) vm.message = "This page has no link." else share(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link))
+            if (link.isEmpty()) vm.say(R.string.page_no_link) else share(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link))
         }
         else -> share(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, vm.pageAsText()))
     }
@@ -553,12 +559,12 @@ private fun RecordingBar(since: Long, onStop: () -> Unit) {
     ) {
         Box(Modifier.size(10.dp).background(Color(0xFFE81123), CircleShape))
         Spacer(Modifier.width(10.dp))
-        Text("Recording  %d:%02d".format(seconds / 60, seconds % 60), color = c.navText, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.recording_time, seconds / 60, seconds % 60), color = c.navText, fontSize = 15.sp, modifier = Modifier.weight(1f))
         Box(
             Modifier.fillMaxHeight().clickable(role = Role.Button, onClick = onStop).padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("STOP", color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.stop).uppercase(), color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -566,7 +572,7 @@ private fun RecordingBar(since: Long, onStop: () -> Unit) {
 @Composable
 private fun ReadOnlyNote(ed: PageEditor) {
     val c = LocalChrome.current
-    val why = if (ed.doc.readOnly) "This page is locked read only." else "This page uses things the phone cannot edit yet, so it opens read only here."
+    val why = stringResource(if (ed.doc.readOnly) R.string.page_locked else R.string.page_read_only_here)
     Text(why, color = c.muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().background(c.menuSelected).padding(horizontal = 16.dp, vertical = 8.dp))
 }
 
@@ -650,7 +656,7 @@ private fun PageCanvas(vm: AppViewModel, ed: PageEditor, zoom: Float, onZoom: (F
                     val d = LocalDensity.current.density
                     MenuBar(
                         androidx.compose.ui.geometry.Rect(origin + box.topLeft * d, origin + box.bottomRight * d),
-                        listOf("Delete" to { if (layer.deleteChosen()) vm.inkEdited() }),
+                        listOf(stringResource(R.string.delete) to { if (layer.deleteChosen()) vm.inkEdited() }),
                     )
                 }
             }
@@ -845,7 +851,7 @@ private fun MathBlock(vm: AppViewModel, tex: String) {
         layout != null -> Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).horizontalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
             MathFormula(layout, c.pageText, tex)
         }
-        done -> ReadOnlyCode(tex, "maths (TeX)")
+        done -> ReadOnlyCode(tex, stringResource(R.string.maths_tex))
         else -> Spacer(Modifier.height(24.dp))
     }
 }
@@ -867,9 +873,9 @@ private fun DrawingBlock(vm: AppViewModel, ed: PageEditor, block: Block) {
             bitmap != null -> {
                 val (w, h) = with(LocalDensity.current) { bitmap.width.toDp() to bitmap.height.toDp() }
                 val fit = if (w > maxWidth) maxWidth / w else 1f
-                Image(bitmap.asImageBitmap(), contentDescription = block.alt.ifBlank { "Drawing" }, modifier = Modifier.size(w * fit, h * fit))
+                Image(bitmap.asImageBitmap(), contentDescription = block.alt.ifBlank { stringResource(R.string.drawing) }, modifier = Modifier.size(w * fit, h * fit))
             }
-            done -> Text(if (block.alt.isNotBlank()) "[drawing: ${block.alt}]" else "[drawing]", color = c.muted, fontSize = 14.sp)
+            done -> Text(if (block.alt.isNotBlank()) stringResource(R.string.drawing_alt, block.alt) else stringResource(R.string.drawing_none), color = c.muted, fontSize = 14.sp)
             else -> Spacer(Modifier.height(24.dp))
         }
     }
@@ -975,9 +981,9 @@ private fun DiagramBlock(vm: AppViewModel, source: String, onTap: (() -> Unit)?)
             val fit = if (w > maxWidth) maxWidth / w else 1f
             Image(
                 bitmap.asImageBitmap(),
-                contentDescription = "Diagram",
+                contentDescription = stringResource(R.string.diagram),
                 modifier = Modifier.size(w * fit, h * fit)
-                    .then(if (onTap != null) Modifier.clickable(role = Role.Button, onClickLabel = "Show the diagram's source", onClick = onTap) else Modifier),
+                    .then(if (onTap != null) Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.diagram_source), onClick = onTap) else Modifier),
             )
         }
     }
@@ -1047,7 +1053,7 @@ private fun TextBlock(vm: AppViewModel, ed: PageEditor, index: Int, block: Block
 private fun TodoCircle(done: Boolean, line: androidx.compose.ui.unit.Dp, enabled: Boolean, onTick: () -> Unit) {
     val c = LocalChrome.current
     Box(
-        Modifier.width(19.dp).height(line).clickable(enabled = enabled, role = Role.Checkbox, onClickLabel = if (done) "Not done" else "Done", onClick = onTick),
+        Modifier.width(19.dp).height(line).clickable(enabled = enabled, role = Role.Checkbox, onClickLabel = stringResource(if (done) R.string.task_not_done else R.string.done), onClick = onTick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -1266,7 +1272,7 @@ private fun CodeBlock(vm: AppViewModel, ed: PageEditor, index: Int, block: Block
     }
     if (source) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Text("Done", color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable(role = Role.Button) { source = false }.padding(horizontal = 8.dp, vertical = 6.dp))
+            Text(stringResource(R.string.done), color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable(role = Role.Button) { source = false }.padding(horizontal = 8.dp, vertical = 6.dp))
         }
     }
     if (!ed.editable) {
@@ -1430,8 +1436,7 @@ private fun LargeTable(block: Block) {
     Column {
         TableBlock(shown)
         Text(
-            "This table has $rows rows and $columns columns, more than can be shown or changed here. " +
-                "Its first ${TableEdit.rowCount(shown)} rows and ${TableEdit.columnCount(shown)} columns are shown; the rest is kept as it is.",
+            stringResource(R.string.table_too_big, rows, columns, TableEdit.rowCount(shown), TableEdit.columnCount(shown)),
             color = c.muted,
             fontSize = 13.sp,
         )
@@ -1594,7 +1599,7 @@ private fun ImageBlock(vm: AppViewModel, ed: PageEditor, index: Int, block: Bloc
     }
     val p = picture
     if (p == null) {
-        Text(if (alt.isNotBlank()) "[picture: $alt]" else "[picture]", color = c.muted, fontSize = 14.sp, modifier = taps)
+        Text(if (alt.isNotBlank()) stringResource(R.string.picture_alt, alt) else stringResource(R.string.picture_none), color = c.muted, fontSize = 14.sp, modifier = taps)
         return
     }
     val b = p.bitmap
@@ -1796,7 +1801,7 @@ private fun BoxScope.PictureHandleDot(h: PictureHandle, ring: Color, onDrag: (In
 @Composable
 private fun PenButton(drawing: Boolean, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
     val c = LocalChrome.current
-    val label = if (drawing) "Stop drawing" else "Draw"
+    val label = stringResource(if (drawing) R.string.stop_drawing else R.string.tab_draw)
     Box(
         Modifier.width(48.dp).fillMaxHeight().clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -1826,7 +1831,7 @@ private fun DrawCard(tool: Int, modifier: Modifier, onTool: (Int) -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Box(modifier.padding(top = 10.dp, end = if (folded) 15.dp else 0.dp), contentAlignment = if (folded) Alignment.TopEnd else Alignment.TopCenter) {
         Row(Modifier.height(53.dp).shadow(6.dp, shape).background(c.menu, shape).padding(end = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            val fold = if (folded) "Show the pens" else "Fold the pens"
+            val fold = stringResource(if (folded) R.string.pens_show else R.string.pens_fold)
             Box(Modifier.width(34.dp).fillMaxHeight().clickable(role = Role.Button, onClickLabel = fold) { folded = !folded }, contentAlignment = Alignment.Center) {
                 Icon(if (folded) NoteIcons.Back else NoteIcons.Forward, contentDescription = fold, tint = c.accent, modifier = Modifier.size(18.dp))
             }
@@ -1839,12 +1844,12 @@ private fun DrawCard(tool: Int, modifier: Modifier, onTool: (Int) -> Unit) {
                     nib.isHighlighter -> NoteIcons.MarkerTip to NoteIcons.MarkerBand
                     else -> NoteIcons.PenTip to NoteIcons.PenBand
                 }
-                val label = nib?.label ?: if (i == LASSO) "Lasso select" else "Stroke Eraser"
+                val label = nib?.label ?: stringResource(if (i == LASSO) R.string.lasso_select else R.string.stroke_eraser)
                 CardTool(icon, label, band, colour, selected = i == tool) { onTool(i) }
             }
             if (!folded) {
-                CardTool(NoteIcons.Select, "Shape select", selected = false, enabled = false) {}
-                CardTool(NoteIcons.Lasso, "Lasso select", selected = tool == LASSO) { onTool(LASSO) }
+                CardTool(NoteIcons.Select, stringResource(R.string.shape_select), selected = false, enabled = false) {}
+                CardTool(NoteIcons.Lasso, stringResource(R.string.lasso_select), selected = tool == LASSO) { onTool(LASSO) }
             }
         }
     }
@@ -1892,19 +1897,19 @@ private fun CommandRow(vm: AppViewModel, ed: PageEditor, recording: Boolean, onP
                 // In a table cell the line commands (to-do, lists, indents, voice, link) don't
                 // reach in, as on the wide ribbon; the marks and the highlight do.
                 val text = !ed.cellIn
-                if (text) RowCommand(NoteIcons.Task, "To Do") { ed.toggleList(ordered = false, task = true); vm.edited() }
-                RowCommand(NoteIcons.Camera, "Pictures", onClick = onPicture)
-                if (text) RowCommand(NoteIcons.Dictate, "Voice", onClick = onVoice)
-                RowCommand(NoteIcons.Mic, "Audio", active = recording, onClick = onAudio)
-                RowCommand(NoteIcons.Attach, "File", onClick = onFile)
-                TableControl(vm, ed) { insert -> RowCommand(NoteIcons.Table, "Table", onClick = insert) }
+                if (text) RowCommand(NoteIcons.Task, stringResource(R.string.to_do)) { ed.toggleList(ordered = false, task = true); vm.edited() }
+                RowCommand(NoteIcons.Camera, stringResource(R.string.pictures), onClick = onPicture)
+                if (text) RowCommand(NoteIcons.Dictate, stringResource(R.string.voice), onClick = onVoice)
+                RowCommand(NoteIcons.Mic, stringResource(R.string.audio), active = recording, onClick = onAudio)
+                RowCommand(NoteIcons.Attach, stringResource(R.string.file), onClick = onFile)
+                TableControl(vm, ed) { insert -> RowCommand(NoteIcons.Table, stringResource(R.string.table), onClick = insert) }
                 TextRowCommands(vm, ed, span, mark, onLink, inCell = !text)
                 // Room so the last command clears the round button.
                 Spacer(Modifier.width(46.dp))
             }
             val atEnd = !scroll.canScrollForward
             val round = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
-            val label = if (atEnd) "First commands" else "More commands"
+            val label = stringResource(if (atEnd) R.string.commands_first else R.string.commands_more)
             // Turned sideways the whole row fits, and there is nowhere to jump.
             if (scroll.maxValue > 0) Box(
                 Modifier.align(Alignment.CenterEnd).width(46.dp).fillMaxHeight().shadow(4.dp, round).background(c.ribbon, round)
@@ -1924,22 +1929,22 @@ private fun CommandRow(vm: AppViewModel, ed: PageEditor, recording: Boolean, onP
 @Composable
 private fun TextRowCommands(vm: AppViewModel, ed: PageEditor, span: Span?, mark: (SpanEdit.Mark) -> Unit, onLink: () -> Unit, inCell: Boolean = false) {
     if (!inCell) {
-        RowCommand(NoteIcons.Bullets, "Bullets") { ed.toggleList(ordered = false, task = false); vm.edited() }
-        RowCommand(NoteIcons.Numbers, "Numbering") { ed.toggleList(ordered = true, task = false); vm.edited() }
-        RowCommand(NoteIcons.Outdent, "Decrease Indent") { ed.indent(-1); vm.edited() }
-        RowCommand(NoteIcons.Indent, "Increase Indent") { ed.indent(1); vm.edited() }
+        RowCommand(NoteIcons.Bullets, stringResource(R.string.bullets)) { ed.toggleList(ordered = false, task = false); vm.edited() }
+        RowCommand(NoteIcons.Numbers, stringResource(R.string.numbering)) { ed.toggleList(ordered = true, task = false); vm.edited() }
+        RowCommand(NoteIcons.Outdent, stringResource(R.string.indent_decrease)) { ed.indent(-1); vm.edited() }
+        RowCommand(NoteIcons.Indent, stringResource(R.string.indent_increase)) { ed.indent(1); vm.edited() }
     }
-    RowCommand(NoteIcons.Bold, "Bold", active = ed.markActive(SpanEdit.Mark.Bold)) { mark(SpanEdit.Mark.Bold) }
-    RowCommand(NoteIcons.Italic, "Italic", active = ed.markActive(SpanEdit.Mark.Italic)) { mark(SpanEdit.Mark.Italic) }
-    RowCommand(NoteIcons.Underline, "Underline", active = ed.markActive(SpanEdit.Mark.Underline)) { mark(SpanEdit.Mark.Underline) }
-    RowCommand(NoteIcons.Strike, "Strikethrough", active = ed.markActive(SpanEdit.Mark.Strike)) { mark(SpanEdit.Mark.Strike) }
+    RowCommand(NoteIcons.Bold, stringResource(R.string.bold), active = ed.markActive(SpanEdit.Mark.Bold)) { mark(SpanEdit.Mark.Bold) }
+    RowCommand(NoteIcons.Italic, stringResource(R.string.italic), active = ed.markActive(SpanEdit.Mark.Italic)) { mark(SpanEdit.Mark.Italic) }
+    RowCommand(NoteIcons.Underline, stringResource(R.string.underline), active = ed.markActive(SpanEdit.Mark.Underline)) { mark(SpanEdit.Mark.Underline) }
+    RowCommand(NoteIcons.Strike, stringResource(R.string.strikethrough), active = ed.markActive(SpanEdit.Mark.Strike)) { mark(SpanEdit.Mark.Strike) }
     // One tap marks the words yellow, or takes the highlight off.
-    RowCommand(NoteIcons.Highlighter, "Highlight", active = span?.highlight != null) {
+    RowCommand(NoteIcons.Highlighter, stringResource(R.string.highlight), active = span?.highlight != null) {
         val off = span?.highlight != null
         ed.setSpan { it.copy(highlight = if (off) null else "#FFFF00") }
         vm.edited()
     }
-    if (!inCell) RowCommand(NoteIcons.Link, "Link", onClick = onLink)
+    if (!inCell) RowCommand(NoteIcons.Link, stringResource(R.string.link), onClick = onLink)
 }
 
 @Composable
@@ -1970,7 +1975,7 @@ private fun FindBar(ed: PageEditor, onClose: () -> Unit) {
     val query = ed.find.orEmpty()
     val step = { by: Int -> if (n > 0) ed.findAt = (at + by + n) % n }
     Row(Modifier.fillMaxWidth().height(barHeight()).background(c.bar), verticalAlignment = Alignment.CenterVertically) {
-        BarIcon(NoteIcons.Arrow, "Close find", onClick = onClose)
+        BarIcon(NoteIcons.Arrow, stringResource(R.string.find_close), onClick = onClose)
         Box(Modifier.weight(1f).padding(start = 8.dp), contentAlignment = Alignment.CenterStart) {
             BasicTextField(
                 value = query,
@@ -1985,12 +1990,12 @@ private fun FindBar(ed: PageEditor, onClose: () -> Unit) {
                 keyboardActions = KeyboardActions(onSearch = { step(1) }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
-            if (query.isEmpty()) Text("Find on page", color = c.onBarDim, fontSize = 18.sp)
+            if (query.isEmpty()) Text(stringResource(R.string.find_hint), color = c.onBarDim, fontSize = 18.sp)
         }
         if (query.isNotBlank()) {
-            Text(if (n == 0) "No matches" else "${at + 1} of $n", color = c.onBarDim, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(if (n == 0) stringResource(R.string.find_none) else stringResource(R.string.find_position, at + 1, n), color = c.onBarDim, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
         }
-        BarIcon(NoteIcons.Up, "Previous match", enabled = n > 1) { step(-1) }
-        BarIcon(NoteIcons.Down, "Next match", enabled = n > 1) { step(1) }
+        BarIcon(NoteIcons.Up, stringResource(R.string.find_previous), enabled = n > 1) { step(-1) }
+        BarIcon(NoteIcons.Down, stringResource(R.string.find_next), enabled = n > 1) { step(1) }
     }
 }

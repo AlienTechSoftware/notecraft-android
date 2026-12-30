@@ -1,5 +1,6 @@
 package com.alientechsoftware.notecraft.ui
 
+import androidx.annotation.StringRes
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -18,7 +19,7 @@ const val EXTRA_OPEN = "com.alientechsoftware.notecraft.OPEN"
  */
 fun pinToHome(context: Context, node: TreeNode): Boolean {
     if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) return false
-    val name = node.title.ifBlank { if (node.isPage) "Untitled page" else "Section" }
+    val name = node.title.ifBlank { context.getString(if (node.isPage) R.string.untitled_page else R.string.section) }
     val open = Intent(context, MainActivity::class.java)
         .setAction(Intent.ACTION_VIEW)
         .putExtra(EXTRA_OPEN, node.path)
@@ -34,11 +35,11 @@ fun pinToHome(context: Context, node: TreeNode): Boolean {
 }
 
 /** What an app-icon shortcut starts: a page to write on, a to-do list, a photo or a recording. */
-enum class QuickNote(val label: String, val longLabel: String, val icon: Int) {
-    Note("Note", "New page", R.drawable.quick_note),
-    ToDo("List", "New to-do list", R.drawable.quick_list),
-    Photo("Photo", "New page with a photo", R.drawable.quick_photo),
-    Audio("Audio", "New page with a recording", R.drawable.quick_audio),
+enum class QuickNote(@StringRes val label: Int, @StringRes val longLabel: Int, val icon: Int) {
+    Note(R.string.quick_note, R.string.quick_note_long, R.drawable.quick_note),
+    ToDo(R.string.quick_list, R.string.quick_list_long, R.drawable.quick_list),
+    Photo(R.string.quick_photo, R.string.quick_photo_long, R.drawable.quick_photo),
+    Audio(R.string.quick_audio, R.string.quick_audio_long, R.drawable.quick_audio),
 }
 
 /** The action of the app-icon shortcut for a [QuickNote], by its name. */
@@ -51,8 +52,8 @@ private const val QUICK = "com.alientechsoftware.notecraft.action.QUICK_"
 fun publishQuickNotes(context: Context) {
     val shortcuts = QuickNote.entries.mapIndexed { rank, kind ->
         ShortcutInfoCompat.Builder(context, "quick-${kind.name.lowercase()}")
-            .setShortLabel(kind.label)
-            .setLongLabel(kind.longLabel)
+            .setShortLabel(context.getString(kind.label))
+            .setLongLabel(context.getString(kind.longLabel))
             .setIcon(IconCompat.createWithResource(context, kind.icon))
             .setIntent(quickIntent(context, kind))
             .setRank(rank)
