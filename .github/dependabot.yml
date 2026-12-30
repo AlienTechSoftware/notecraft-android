@@ -1,0 +1,26 @@
+# Weekly update pull requests, grouped so each ecosystem opens at most one at a time.
+#
+# Cargo is left out on purpose: the engine crates are copied from the desktop notecraft
+# repository, and several dependencies are pinned exactly as the desktop pins them (ratex,
+# mermaid-rs-renderer, resvg). Rust dependencies move when the desktop moves, ported by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: gradle
+    directory: /apps/notecraft-android
+    schedule:
+      interval: weekly
+    groups:
+      gradle:
+        patterns: ["*"]
+    commit-message:
+      prefix: build
