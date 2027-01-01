@@ -230,8 +230,16 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
         if (granted) startRecording() else vm.say(R.string.microphone_needed)
     }
     // Leaving the page, or the app, ends a recording and keeps what was said: the app sent to the
-    // background stops it as well, though the page stays open behind.
-    DisposableEffect(ed) { onDispose { if (recorder.recording) stopRecording() } }
+    // background stops it as well, though the page stays open behind. Tablet Back stops it before
+    // flushing the page, so the activity is not finished with the attachment still pending.
+    val stopForExit = { if (recorder.recording) stopRecording() }
+    DisposableEffect(ed) {
+        vm.stopRecordingForExit = stopForExit
+        onDispose {
+            if (vm.stopRecordingForExit === stopForExit) vm.stopRecordingForExit = null
+            if (recorder.recording) stopRecording()
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (recorder.recording) stopRecording() }
     // Narrow phones: the pen in the bar starts drawing with the tool used last.
     var narrowTool by rememberSaveable { mutableIntStateOf(1) }

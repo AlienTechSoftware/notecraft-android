@@ -43,6 +43,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,7 @@ import com.alientechsoftware.notecraft.ui.tablet.BackstagePage
 import com.alientechsoftware.notecraft.ui.tablet.TabletBackstage
 import com.alientechsoftware.notecraft.ui.tablet.TabletNavScreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppRoot(vm: AppViewModel) {
@@ -76,14 +78,23 @@ fun AppRoot(vm: AppViewModel) {
     }
     val narrow = isNarrow()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var finishing by remember { mutableStateOf(false) }
     SideEffect { vm.narrowLayout = narrow }
     val canGoBack = vm.stack.size > 1 || vm.selection != null || (vm.navFolder != null && vm.navFolder != vm.navNotebook) ||
         (narrow && vm.narrowList != NarrowList.Notebooks)
     BackHandler(enabled = canGoBack) {
         // A tablet page is the whole workspace (the sidebar sits beside it); Back leaves the app
-        // rather than landing on the navigation screen, which would open the page again.
+        // rather than landing on the navigation screen, which would open the page again. Wait
+        // for pending ink, strokes and recording attachment before finishing the activity.
         if (!narrow && vm.screen is Screen.Page && vm.stack.size <= 2) {
-            (context as? android.app.Activity)?.finish() ?: vm.back()
+            if (!finishing) {
+                finishing = true
+                scope.launch {
+                    vm.flushForExit()
+                    (context as? android.app.Activity)?.finish() ?: vm.back()
+                }
+            }
         } else {
             vm.back()
         }

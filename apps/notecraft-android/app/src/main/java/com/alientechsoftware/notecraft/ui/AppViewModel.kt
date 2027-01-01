@@ -29,6 +29,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -211,6 +212,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private var saveJob: Job? = null
     private var inkJob: Job? = null
+    private var lastOpenJob: Job? = null
+    private val pendingAttachments = mutableListOf<Job>()
+
+    /** Stops a recording before the tablet leaves its page, so the recording is saved first. */
+    var stopRecordingForExit: (() -> Unit)? = null
 
     /** One ink save at a time: each checks the file against what the last one wrote. */
     private val inkLock = Mutex()
@@ -270,6 +276,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     asked != null -> openNode(asked)
                     page != null -> openPage(page, fromRecent = prefs.getBoolean("pageFromRecent", false))
                 }
+                // Finish restoring the remembered page before the navigation screen can auto-open
+                // a different page in the same section.
+                lastOpenJob?.join()
             }.onFailure { message = it.message ?: str(R.string.notebooks_folder_failed) }
             loading = false
         }
@@ -296,11 +305,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (navSection?.let(::node) == null) navSection = null
         val gone = recent.filter { node(it) == null }
         if (gone.isNotEmpty()) keepRecent(recent - gone.toSet()) else publishRecent()
-        val s = stack.last()
-        if (s is Screen.Page && node(s.path) == null) {
-            editor = null
-            stack.removeAt(stack.lastIndex)
+        var pageGone = false
+        for (i in stack.indices.reversed()) {
+            val s = stack[i]
+            if (s is Screen.Page && node(s.path) == null) {
+                stack.removeAt(i)
+                pageGone = true
+            }
         }
+        if (pageGone) editor = null
     }
 
     fun node(path: String): TreeNode? = tree.firstNotNullOfOrNull { it.find(path) }
@@ -471,7 +484,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- pages ----
 
-    fun openPage(path: String, fromRecent: Boolean = this.fromRecent) = viewModelScope.launch {
+    fun openPage(path: String, fromRecent: Boolean = this.fromRecent): Job {
+        val job = viewModelScope.launch {
         selection = null
         // A page on show whose changes couldn't be written stays open, so they aren't lost by leaving it.
         if (!flushSave() && stack.any { it is Screen.Page }) return@launch
@@ -509,6 +523,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (stack.last() is Screen.Page) stack[stack.lastIndex] = Screen.Page(path) else stack.add(Screen.Page(path))
         if (ed.dirty) edited()
+        }
+        lastOpenJob = job
+        return job
     }
 
     /** A command's text answer, which comes as a JSON string. */
@@ -619,6 +636,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The app went to the background: everything typed is written now. */
     fun onPause() = viewModelScope.launch {
+        flushSave()
+        editor?.let { renameIfChanged(it) }
+    }
+
+    /**
+     * Waits until everything the open page owes the file has been written: a recording being
+     * stopped, strokes still settling in the engine, ink and page text. Called before the tablet
+     * Back leaves the activity so leaving cannot cancel a write in flight.
+     */
+    suspend fun flushForExit() {
+        stopRecordingForExit?.invoke()
+        while (true) {
+            val pending = synchronized(pendingAttachments) { pendingAttachments.toList() }
+            if (pending.isEmpty()) break
+            pending.joinAll()
+        }
         flushSave()
         editor?.let { renameIfChanged(it) }
     }
@@ -924,7 +957,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * A recording the page couldn't take stays in the cache rather than being lost.
      */
     fun attachRecording(file: File, ed: PageEditor) {
-        viewModelScope.launch {
+        val job = viewModelScope.launch {
             if (editor === ed) flushSave()
             val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to file.absolutePath)) }
             val src = asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() }
@@ -937,6 +970,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             page.insertFile(file.name, src)
             changedLater(page)
         }
+        synchronized(pendingAttachments) { pendingAttachments += job }
+        job.invokeOnCompletion { synchronized(pendingAttachments) { pendingAttachments.remove(job) } }
     }
 
     /** The editor of [ed]'s page now: the page may have been left and opened again meanwhile. */
@@ -1013,9 +1048,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun createPage() = viewModelScope.launch {
         val fromRecentPages = navSection == null
-        // In a section, the page goes there; from Recent Pages, to the default section.
-        val section = navSection ?: defaultSection?.takeIf { node(it)?.isSection == true }
-            ?: recent.firstNotNullOfOrNull { sectionOf(it)?.path } ?: tree.firstNotNullOfOrNull { nb -> firstSection(nb)?.path }
+        val folder = navFolder?.let(::node)
+        val notebook = navNotebook?.let(::node)
+        // In a section, the page goes there; from Recent Pages, to the default section. An empty
+        // section group has nowhere for a page until a section is made or selected in it.
+        val section = navSection ?: if (folder?.isGroup == true) null else {
+            defaultSection?.takeIf { node(it)?.isSection == true && (notebook == null || notebookOf(it)?.path == notebook.path) }
+                ?: recent.firstNotNullOfOrNull { sectionOf(it)?.path } ?: tree.firstNotNullOfOrNull { nb -> firstSection(nb)?.path }
+        }
         if (section == null) {
             say(R.string.make_section_first)
             return@launch
@@ -1027,7 +1067,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun rename(path: String, title: String) = viewModelScope.launch {
         selection = null
-        io { it.run("node.title", mapOf("path" to path, "title" to title)) }
+        val open = editor?.takeIf { it.doc.path == path && it.editable }
+        if (open != null) {
+            // Write pending edits first, then rename through the editor so its heading and the
+            // body baseline stay in step with the file.
+            if (!flushSave()) return@launch
+            open.title = title
+            renameIfChanged(open)
+        } else {
+            io { it.run("node.title", mapOf("path" to path, "title" to title)) }
+        }
         reloadTree()
     }
 
