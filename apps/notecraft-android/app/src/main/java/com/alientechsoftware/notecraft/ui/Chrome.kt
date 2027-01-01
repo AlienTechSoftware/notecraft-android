@@ -6,8 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,6 +23,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -51,6 +50,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -63,19 +64,32 @@ import androidx.compose.ui.window.PopupProperties
 // The frame's measurements, in dp at the phone's size: the bar, the ribbon's tabs and its row.
 val BAR_HEIGHT = 64.dp
 
+/** Compact windows (phones) are under 600 dp wide; Medium and wider get the tablet shell. */
+fun isCompactWidth(widthDp: Int): Boolean = widthDp < 600
+
 /**
- * Phones under 510 dp across (their smaller side) get one list at a time, a plain bar on the page
- * and a row of commands on the keyboard, as phone note apps lay them out; wider screens get the
- * columns and the four-tab ribbon.
+ * The window's width in dp from the current window's container size, falling back to the
+ * configuration's screen width when no laid-out window has reported a size yet.
  */
 @Composable
-fun isNarrow(): Boolean = LocalConfiguration.current.smallestScreenWidthDp < 510
+fun windowWidthDp(): Int {
+    val size = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current
+    if (size.width > 0) return with(density) { size.width.toDp().value }.toInt()
+    return LocalConfiguration.current.screenWidthDp
+}
+
+/**
+ * Compact windows (under 600 dp across the current window) get one list at a time, a plain bar
+ * on the page and a row of commands on the keyboard, as phone note apps lay them out; wider
+ * windows get the tablet shell with the two-column sidebar, floating pen dock and tab pill.
+ */
+@Composable
+fun isNarrow(): Boolean = isCompactWidth(windowWidthDp())
 
 /** The coloured bar's height: a phone's 56 dp when narrow, 64 dp otherwise. */
 @Composable
 fun barHeight(): Dp = if (isNarrow()) 56.dp else BAR_HEIGHT
-val TAB_HEIGHT = 42.dp
-val RIBBON_HEIGHT = 60.dp
 private val BAR_ICON_WIDTH = 48.dp
 
 /** The status bar's band, in the bar's darker colour, drawn under the clock and the icons. */
@@ -166,132 +180,6 @@ fun MenuText(label: String, selected: Boolean = false, enabled: Boolean = true, 
         enabled = enabled,
         modifier = if (selected) Modifier.background(c.menuSelected) else Modifier,
     )
-}
-
-/** The ribbon's four tabs under the bar, upper case and equal; the chosen one joins the row below. */
-@Composable
-fun RibbonTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    val c = LocalChrome.current
-    Row(Modifier.fillMaxWidth().height(TAB_HEIGHT).background(c.bar)) {
-        tabs.forEachIndexed { i, name ->
-            val on = i == selected
-            Box(
-                Modifier.weight(1f).fillMaxHeight().background(if (on) c.tabSelected else c.bar)
-                    .clickable(role = Role.Tab, onClick = { onSelect(i) }),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(name.uppercase(), color = if (on) c.onTabSelected else c.onBar, fontSize = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.3.sp)
-            }
-        }
-    }
-}
-
-/** The ribbon's row of commands: [content] sits on the selected tab's colour. */
-@Composable
-fun RibbonRow(start: Dp = 11.dp, content: @Composable RowScope.() -> Unit) {
-    val c = LocalChrome.current
-    Column(Modifier.fillMaxWidth().background(c.ribbon)) {
-        Row(
-            Modifier.fillMaxWidth().height(RIBBON_HEIGHT).horizontalScroll(rememberScrollState()).padding(start = start, end = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-    }
-}
-
-/** A command in the ribbon. [dots] marks one that opens a menu (three small dots under it). */
-@Composable
-fun RibbonButton(
-    icon: ImageVector,
-    label: String,
-    enabled: Boolean,
-    pressed: Boolean = false,
-    active: Boolean = false,
-    dots: Boolean = false,
-    width: Dp = 46.dp,
-    tint: Color? = null,
-    under: (@Composable () -> Unit)? = null,
-    onClick: () -> Unit,
-) {
-    val c = LocalChrome.current
-    val ink = if (enabled) tint ?: c.ribbonIcon else c.ribbonDisabled
-    Box(
-        Modifier.width(width).height(RIBBON_HEIGHT - 10.dp)
-            .background(if (pressed || active) c.ribbonPressed else Color.Transparent)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = label, tint = ink, modifier = Modifier.size(24.dp))
-            under?.invoke()
-            if (dots) {
-                Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    repeat(3) { Box(Modifier.size(3.dp).background(ink, CircleShape)) }
-                }
-            }
-        }
-    }
-}
-
-/** A command shown as its icon and its name side by side, as VIEW's are. */
-@Composable
-fun RibbonTextButton(icon: ImageVector, label: String, enabled: Boolean, pressed: Boolean = false, onClick: () -> Unit) {
-    val c = LocalChrome.current
-    val ink = if (enabled) c.ribbonIcon else c.ribbonDisabled
-    Row(
-        Modifier.height(37.dp)
-            .background(if (pressed) c.ribbonPressed else Color.Transparent)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(11.dp))
-        Text(label, color = ink, fontSize = 15.sp, maxLines = 1)
-    }
-}
-
-/** A command that opens a menu under itself. */
-@Composable
-fun RibbonDrop(
-    icon: ImageVector,
-    label: String,
-    enabled: Boolean,
-    dots: Boolean = true,
-    under: (@Composable () -> Unit)? = null,
-    withLabel: Boolean = false,
-    menu: @Composable ColumnScope.(close: () -> Unit) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        if (withLabel) {
-            RibbonTextButton(icon, label, enabled, pressed = open) { open = true }
-        } else {
-            RibbonButton(icon, label, enabled, pressed = open, dots = dots, under = under) { open = true }
-        }
-        AppMenu(open, onDismiss = { open = false }, keepKeyboard = true) { menu { open = false } }
-    }
-}
-
-/** A drop-down field in the ribbon (the font and its size): the value, and a small arrow. */
-@Composable
-fun RibbonField(value: String, label: String, enabled: Boolean, width: Dp, gapAfter: Dp = 8.dp, menu: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
-    val c = LocalChrome.current
-    var open by remember { mutableStateOf(false) }
-    Box(Modifier.padding(end = gapAfter)) {
-        Row(
-            Modifier.width(width).height(29.dp).border(1.dp, c.field)
-                .background(if (open) c.ribbonPressed else Color.Transparent)
-                .clickable(enabled = enabled, role = Role.DropdownList, onClickLabel = label) { open = true }
-                .padding(start = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(if (enabled) value else "", color = c.ribbonIcon, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Icon(NoteIcons.Caret, contentDescription = label, tint = if (enabled) c.ribbonIcon else c.ribbonDisabled, modifier = Modifier.size(22.dp).offset(x = (-1).dp))
-        }
-        AppMenu(open, onDismiss = { open = false }, keepKeyboard = true) { menu { open = false } }
-    }
 }
 
 /** Dims what is behind an action: columns not being acted on, while a row is held. */
@@ -390,6 +278,7 @@ fun ListDialog(
         Column(
             Modifier.width(minOf(389.dp, screen - 32.dp))
                 .background(if (c.dark) Color(0xFF141414) else Color.White, androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+                .verticalScroll(rememberScrollState())
                 .padding(top = 18.dp, bottom = 8.dp),
         ) {
             Box(Modifier.padding(horizontal = 24.dp).height(27.dp), contentAlignment = Alignment.CenterStart) {
