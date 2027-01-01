@@ -98,6 +98,7 @@ fun NotebookTwoColumnSidebar(
     showCollapse: Boolean = true,
     groupTitle: String? = null,
     onBackGroup: (() -> Unit)? = null,
+    addPageEnabled: Boolean = true,
 ) {
     val c = chromeFor(darkTheme)
     val totalWidth = sectionsWidth + 1.dp + pagesWidth
@@ -192,12 +193,18 @@ fun NotebookTwoColumnSidebar(
         Column(Modifier.width(pagesWidth).fillMaxHeight().background(c.sidePgBg)) {
             Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(
-                    Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button, onClickLabel = stringResource(R.string.add_page), onClick = onAddPage).padding(start = 12.dp),
+                    Modifier.weight(1f).fillMaxHeight().clickable(enabled = addPageEnabled, role = Role.Button, onClickLabel = stringResource(R.string.add_page), onClick = onAddPage).padding(start = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PageAddIcon(c.pageAddBlue)
+                    PageAddIcon(if (addPageEnabled) c.pageAddBlue else c.wideBarDisabled)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.add_page), color = c.wideBarText, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                    Text(
+                        stringResource(R.string.add_page),
+                        color = if (addPageEnabled) c.wideBarText else c.wideBarDisabled,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
                 }
                 Box {
                     Box(
@@ -445,17 +452,36 @@ private fun VerticalDragHandle(
     }
 }
 
-/** Moves a sidebar row by [delta] places among its siblings, keeping it in its own parent. */
-internal fun moveSidebarRow(vm: com.alientechsoftware.notecraft.ui.AppViewModel, path: String, delta: Int, isPage: Boolean): Boolean {
+/**
+ * The sibling to place [moved] before when dropped on [droppedOn], working from flattened
+ * sidebar rows. Drops on the item's own descendants or on an ancestor do nothing; a drop on a
+ * descendant of another sibling resolves to that sibling's row. Null means no reorder.
+ */
+internal fun siblingDropBefore(
+    moved: String,
+    droppedOn: String,
+    siblings: List<String>,
+    parentOf: (String) -> String?,
+): String? {
+    if (moved == droppedOn || moved !in siblings) return null
+    val parent = parentOf(moved)
+    var anchor: String? = droppedOn
+    val seen = HashSet<String>()
+    while (anchor != null && parentOf(anchor) != parent && seen.add(anchor)) anchor = parentOf(anchor)
+    if (anchor == null || anchor == moved) return null
+    val from = siblings.indexOf(moved)
+    val to = siblings.indexOf(anchor)
+    if (to < 0 || to == from) return null
+    return if (to < from) anchor else siblings.getOrNull(to + 1).orEmpty()
+}
+
+/** Moves a sidebar row to the sibling drop position [droppedOn], keeping it in its own parent. */
+internal fun moveSidebarRow(vm: com.alientechsoftware.notecraft.ui.AppViewModel, path: String, droppedOn: String, isPage: Boolean): Boolean {
     val parent = vm.parentOf(path)?.path ?: return false
     val siblings = vm.node(parent)?.children.orEmpty()
         .filter { if (isPage) it.isPage else it.isSection || it.isGroup }
         .map { it.path }
-    val from = siblings.indexOf(path)
-    if (from < 0) return false
-    val to = (from + delta).coerceIn(0, siblings.lastIndex)
-    if (to == from) return false
-    val before = if (to < from) siblings[to] else siblings.getOrNull(to + 1).orEmpty()
+    val before = siblingDropBefore(path, droppedOn, siblings) { vm.parentOf(it)?.path } ?: return false
     vm.place(path, parent, before)
     return true
 }

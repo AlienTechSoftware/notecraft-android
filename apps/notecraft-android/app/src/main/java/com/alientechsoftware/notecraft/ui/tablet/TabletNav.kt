@@ -59,7 +59,12 @@ fun TabletNavScreen(vm: AppViewModel) {
     var sidebarVisible by rememberSaveable { mutableStateOf(true) }
     var recentOpen by remember { mutableStateOf(false) }
     val notebook = vm.navNotebook?.let(vm::node)?.takeIf { it.isNotebook } ?: vm.tree.firstOrNull()
-    val section = vm.navSection?.let(vm::node)?.takeIf { it.isSection } ?: notebook?.children?.firstOrNull { it.isSection }
+    val folder = vm.navFolder?.let(vm::node)?.takeIf {
+        (it.isNotebook || it.isGroup) && notebook != null && (it.path == notebook.path || it.path.startsWith(notebook.path.trimEnd('/') + "/"))
+    } ?: notebook
+    val section = vm.navSection?.let(vm::node)?.takeIf {
+        it.isSection && folder != null && (it.path == folder.path || it.path.startsWith(folder.path.trimEnd('/') + "/"))
+    } ?: folder?.children?.firstOrNull { it.isSection }
     val breadcrumb = listOfNotNull(notebook?.title, section?.title).filter { it.isNotBlank() }.joinToString(" › ")
     // With a notebook open there is always a page: never a blank workspace with a notebook's
     // name over it. The page last read in this notebook goes first, then its first page.
@@ -175,11 +180,15 @@ fun TabletNavScreen(vm: AppViewModel) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
                     ) {
-                        Button(
-                            onClick = { vm.createPage() },
-                            colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.wideOnAccent),
-                        ) {
-                            Text(stringResource(R.string.add_page))
+                        if (section != null) {
+                            Button(
+                                onClick = { vm.createPage() },
+                                colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.wideOnAccent),
+                            ) {
+                                Text(stringResource(R.string.add_page))
+                            }
+                        } else {
+                            Text(stringResource(R.string.make_section_first), color = c.wideBarMuted, fontSize = 14.sp)
                         }
                     }
                 }
@@ -202,11 +211,14 @@ private fun TabletNavSidebar(
 ) {
     val c = LocalChrome.current
     val context = LocalContext.current
-    val folder = vm.navFolder?.let(vm::node)?.takeIf { it.isNotebook || it.isGroup } ?: notebook
+    val folder = vm.navFolder?.let(vm::node)?.takeIf {
+        (it.isNotebook || it.isGroup) && (it.path == notebook.path || it.path.startsWith(notebook.path.trimEnd('/') + "/"))
+    } ?: notebook
     val sections = remember(folder, c.dark) { navSections(folder, c.dark) }
-    val selected = vm.navSection?.let(vm::node)?.takeIf { it.isSection }
-        ?: vm.defaultSection?.let(vm::node)?.takeIf { it.isSection && vm.notebookOf(it.path)?.path == notebook.path }
-        ?: notebook.children.firstOrNull { it.isSection }
+    fun inFolder(node: TreeNode) = node.path == folder.path || node.path.startsWith(folder.path.trimEnd('/') + "/")
+    val selected = vm.navSection?.let(vm::node)?.takeIf { it.isSection && inFolder(it) }
+        ?: vm.defaultSection?.let(vm::node)?.takeIf { it.isSection && inFolder(it) }
+        ?: folder.children.firstOrNull { it.isSection }
     val pages = selected?.pagesWithDepth().orEmpty().map { (page, depth) ->
         SidebarPageItem(
             path = page.path,
@@ -233,9 +245,14 @@ private fun TabletNavSidebar(
         },
         onPageClick = onPageOpened,
         onAddPage = {
-            if (vm.navNotebook != notebook.path) vm.selectNotebook(notebook.path)
-            selected?.let { vm.selectSection(it.path) }
-            vm.createPage()
+            val section = selected?.takeIf { it.isSection }
+            if (section == null) {
+                vm.say(R.string.make_section_first)
+            } else {
+                if (vm.navNotebook != notebook.path) vm.selectNotebook(notebook.path)
+                vm.selectSection(section.path)
+                vm.createPage()
+            }
         },
         onAddSection = {
             if (vm.navNotebook != notebook.path) vm.selectNotebook(notebook.path)
@@ -257,7 +274,8 @@ private fun TabletNavSidebar(
             val list = if (isPage) pages.map { it.path } else sections.map { it.id }
             val target = clampedReorderTarget(from, to, list.size)
             val path = list.getOrNull(from) ?: return@NotebookTwoColumnSidebar
-            if (target != from) moveSidebarRow(vm, path, target - from, isPage)
+            val droppedOn = list.getOrNull(target) ?: return@NotebookTwoColumnSidebar
+            if (target != from) moveSidebarRow(vm, path, droppedOn, isPage)
         },
         sectionsWidth = sectionsWidthDp.dp,
         pagesWidth = pagesWidthDp.dp,
@@ -271,6 +289,7 @@ private fun TabletNavSidebar(
             }
         },
         showCollapse = false,
+        addPageEnabled = selected != null,
         notebookMenuExpanded = popover == PopoverKind.NotebookMenu,
         onNotebookMenuDismiss = { if (popover == PopoverKind.NotebookMenu) setPopover(null) },
         notebookMenuContent = { close ->

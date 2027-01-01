@@ -512,9 +512,16 @@ private fun PenDockHost(
 
 private fun activePresetIndex(drawTool: Int?): Int = if (drawTool != null && drawTool >= 0) drawTool else -1
 
+private fun insideFolder(path: String, folder: TreeNode): Boolean =
+    path == folder.path || path.startsWith(folder.path.trimEnd('/') + "/")
+
+private fun sidebarFolder(vm: AppViewModel, ed: PageEditor): TreeNode? {
+    val notebook = vm.notebookOf(ed.doc.path) ?: return null
+    return vm.navFolder?.let(vm::node)?.takeIf { (it.isNotebook || it.isGroup) && insideFolder(it.path, notebook) } ?: notebook
+}
+
 private fun sidebarSections(vm: AppViewModel, ed: PageEditor, dark: Boolean): List<SidebarSection> {
-    val notebook = vm.notebookOf(ed.doc.path)
-    val folder = vm.navFolder?.let(vm::node)?.takeIf { it.isNotebook || it.isGroup } ?: notebook ?: return emptyList()
+    val folder = sidebarFolder(vm, ed) ?: return emptyList()
     val out = ArrayList<SidebarSection>()
     fun walk(node: TreeNode, depth: Int) {
         var index = 0
@@ -546,11 +553,15 @@ private fun sidebarSections(vm: AppViewModel, ed: PageEditor, dark: Boolean): Li
 }
 
 private fun effectiveSection(vm: AppViewModel, ed: PageEditor): TreeNode? {
-    val notebook = vm.notebookOf(ed.doc.path)
-    val current = vm.sectionOf(ed.doc.path)
-    val chosen = vm.navSection?.let(vm::node)?.takeIf { it.isSection && vm.notebookOf(it.path)?.path == notebook?.path }
-    val fallback = vm.defaultSection?.takeIf { vm.node(it)?.isSection == true }?.let(vm::node)
-    return chosen ?: current ?: fallback ?: notebook?.children?.firstOrNull { it.isSection }
+    val notebook = vm.notebookOf(ed.doc.path) ?: return null
+    val folder = sidebarFolder(vm, ed) ?: return null
+    val chosen = vm.navSection?.let(vm::node)?.takeIf { it.isSection && insideFolder(it.path, folder) }
+    if (chosen != null) return chosen
+    if (folder.isGroup) return null
+    val fallback = vm.defaultSection?.let(vm::node)?.takeIf { it.isSection && insideFolder(it.path, notebook) }
+    if (fallback != null) return fallback
+    val current = vm.sectionOf(ed.doc.path)?.takeIf { insideFolder(it.path, notebook) }
+    return current ?: folder.children.firstOrNull { it.isSection }
 }
 
 private fun selectSidebarSection(vm: AppViewModel, id: String) {
@@ -588,8 +599,8 @@ private fun SidebarHost(
         }
         return
     }
-    prepareNotebook(vm, ed)
-    val folder = vm.navFolder?.let(vm::node)?.takeIf { it.isNotebook || it.isGroup } ?: notebook
+    LaunchedEffect(notebook.path) { prepareNotebook(vm, ed) }
+    val folder = sidebarFolder(vm, ed) ?: notebook
     val sections = sidebarSections(vm, ed, c.dark)
     val selected = effectiveSection(vm, ed)
     val pages = selected?.takeIf { it.isSection }?.pagesWithDepth().orEmpty().map { (page, depth) ->
@@ -614,13 +625,20 @@ private fun SidebarHost(
         selectedPagePath = ed.doc.path,
         darkTheme = c.dark,
         onClose = onClose,
+        addPageEnabled = selected != null,
         onNotebookClick = { setPopover(if (popover == PopoverKind.NotebookMenu) null else PopoverKind.NotebookMenu) },
-        onSectionClick = { id -> selectSidebarSection(vm, id) },
+        onSectionClick = { id -> prepareNotebook(vm, ed); selectSidebarSection(vm, id) },
         onPageClick = { path -> onPageOpened(path) },
         onAddPage = {
-            prepareNotebook(vm, ed)
-            selected?.takeIf { it.isSection }?.let { vm.selectSection(it.path) }
-            vm.createPage()
+            val section = selected?.takeIf { it.isSection }
+            if (section == null) {
+                vm.say(R.string.make_section_first)
+            } else {
+                val nb = vm.notebookOf(ed.doc.path)
+                if (nb != null && vm.navNotebook != nb.path) vm.selectNotebook(nb.path)
+                vm.selectSection(section.path)
+                vm.createPage()
+            }
         },
         onAddSection = { prepareNotebook(vm, ed); dialog(ShellDialog.NewSection) },
         onAddNotebook = { dialog(ShellDialog.NewNotebook) },
@@ -639,7 +657,8 @@ private fun SidebarHost(
             val list = if (isPage) pages.map { it.path } else sections.map { it.id }
             val target = clampedReorderTarget(from, to, list.size)
             val path = list.getOrNull(from) ?: return@NotebookTwoColumnSidebar
-            if (target != from) moveSidebarRow(vm, path, target - from, isPage)
+            val droppedOn = list.getOrNull(target) ?: return@NotebookTwoColumnSidebar
+            if (target != from) moveSidebarRow(vm, path, droppedOn, isPage)
         },
         notebookMenuExpanded = popover == PopoverKind.NotebookMenu,
         onNotebookMenuDismiss = { if (popover == PopoverKind.NotebookMenu) setPopover(null) },
@@ -650,7 +669,8 @@ private fun SidebarHost(
                         close()
                         if (nb.path != notebook.path) {
                             vm.selectNotebook(nb.path)
-                            vm.defaultPagePath()?.let { vm.openPage(it, fromRecent = false) }
+                            val target = vm.defaultPagePath()
+                            if (target != null) vm.openPage(target, fromRecent = false) else vm.showNav()
                         }
                     }
                 }

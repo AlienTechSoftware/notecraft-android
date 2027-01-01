@@ -4,6 +4,7 @@ import com.alientechsoftware.notecraft.ui.isCompactWidth
 import com.alientechsoftware.notecraft.ui.tablet.BackAction
 import com.alientechsoftware.notecraft.ui.tablet.BackResult
 import com.alientechsoftware.notecraft.ui.tablet.EditorMode
+import com.alientechsoftware.notecraft.ui.tablet.siblingDropBefore
 import com.alientechsoftware.notecraft.ui.tablet.PopoverKind
 import com.alientechsoftware.notecraft.ui.tablet.TabKey
 import com.alientechsoftware.notecraft.ui.tablet.TabletUiState
@@ -98,5 +99,18 @@ class TabletFoundationTest {
         val closed = selectTab(s, TabKey.Home)
         assertNull(closed.activeTab)
         assertNull(closed.popover)
+    }
+
+    @Test
+    fun sidebarDropResolvesToSiblingRowsAndIgnoresOwnDescendants() {
+        val parents = mapOf("G" to "/nb", "G/S" to "G", "T" to "/nb", "T/X" to "T", "U" to "/nb")
+        val sections = listOf("G", "T", "U")
+        // Dropping a group on its own child does not move it.
+        assertNull(siblingDropBefore("G", "G/S", sections) { parents[it] })
+        // Dropping it on the next sibling places it after that sibling's subtree.
+        assertEquals("U", siblingDropBefore("G", "T", sections) { parents[it] })
+        assertEquals("U", siblingDropBefore("G", "T/X", sections) { parents[it] })
+        // Moving up places before the target sibling.
+        assertEquals("T", siblingDropBefore("U", "T", sections) { parents[it] })
     }
 }
