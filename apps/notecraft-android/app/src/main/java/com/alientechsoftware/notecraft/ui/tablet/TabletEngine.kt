@@ -107,7 +107,7 @@ fun parseTemplates(text: String): List<TemplateInfo> = text.lineSequence().mapNo
 data class ExportSummary(val title: String, val pages: Int, val bytes: Long, val files: Int, val formats: Int)
 
 fun parseExportSummary(json: String): ExportSummary? = runCatching {
-    val o = JSONTokener(json).nextValue() as? JSONObject ?: return null
+    val o = JSONTokener(engineText(json)).nextValue() as? JSONObject ?: return null
     ExportSummary(
         title = o.optString("title"),
         pages = o.optInt("pages", 0),

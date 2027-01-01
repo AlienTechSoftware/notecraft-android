@@ -10,6 +10,7 @@ import com.alientechsoftware.notecraft.ui.tablet.parseRecycled
 import com.alientechsoftware.notecraft.ui.tablet.parseTagHits
 import com.alientechsoftware.notecraft.ui.tablet.parseTemplates
 import com.alientechsoftware.notecraft.ui.tablet.parseVersions
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -45,9 +46,12 @@ class TabletEngineTest {
         assertEquals(listOf(com.alientechsoftware.notecraft.ui.tablet.TemplateInfo("t1", "Work", "Meeting")), parseTemplates("t1\tWork\tMeeting\nbad line\n"))
         assertEquals(listOf("Alice" to 2, "(unknown)" to 1), parseCountLines("Alice\t2\n(unknown)\t1"))
 
-        val summary = parseExportSummary("""{"title":"Notes","pages":2,"bytes":42,"files":3,"formats":1,"dependencies":[],"externalLinks":[]}""")
+        val summaryJson = """{"title":"Notes","pages":2,"bytes":42,"files":3,"formats":1,"dependencies":[],"externalLinks":[]}"""
+        val summary = parseExportSummary(summaryJson)
         assertEquals("Notes", summary?.title)
         assertEquals(2, summary?.pages)
+        // The bridge sends engine text as a JSON string; parse it after unwrapping.
+        assertEquals("Notes", parseExportSummary(JSONObject.quote(summaryJson))?.title)
     }
 
     @Test

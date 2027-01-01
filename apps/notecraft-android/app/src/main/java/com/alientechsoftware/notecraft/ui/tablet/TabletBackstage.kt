@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -119,6 +120,8 @@ fun TabletBackstage(
     var page by rememberSaveable { mutableStateOf(initialPage) }
     var category by rememberSaveable { mutableStateOf(SettingsCategory.General) }
     var dialog by remember { mutableStateOf<BackstageDialog?>(null) }
+    var backupRevision by remember { mutableIntStateOf(0) }
+    var recycleRevision by remember { mutableIntStateOf(0) }
     var welcomeForHelp by remember { mutableStateOf(false) }
 
     fun makeBackup() {
@@ -130,7 +133,10 @@ fun TabletBackstage(
                     put("folder", defaultBackupFolder(context).absolutePath)
                     nb?.let { put("notebook", it) }
                 }
-                if (vm.runCommand("backup.now", params) != null) vm.say(R.string.backup_done)
+                if (vm.runCommand("backup.now", params) != null) {
+                    backupRevision++
+                    vm.say(R.string.backup_done)
+                }
             }
         }
     }
@@ -156,14 +162,15 @@ fun TabletBackstage(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when (page) {
                     BackstagePage.Info -> InfoPage(
-                        vm, ed, onPickPage = { page = it }, onDialog = { dialog = it },
+                        vm, ed, backupRevision, recycleRevision,
+                        onPickPage = { page = it }, onDialog = { dialog = it },
                         onBackup = ::makeBackup, onRename = { dialog = BackstageDialog.RenamePage },
                         onOrganize = onOrganize, onFind = onFindOnPage, onDelete = onDeletePage,
                     )
                     BackstagePage.New -> NewPage(vm, onDialog = { dialog = it }, onExit = onExit)
                     BackstagePage.Open -> OpenPage(vm, onDialog = { dialog = it })
                     BackstagePage.SaveCopy -> SaveCopyPage(
-                        vm, ed, onPackage = ::preparePackage, onBackup = ::makeBackup,
+                        vm, ed, backupRevision, onPackage = ::preparePackage, onBackup = ::makeBackup,
                         onDialog = { dialog = it },
                         onShare = { page = BackstagePage.ShareExport },
                     )
@@ -267,6 +274,7 @@ fun TabletBackstage(
                     if (nb != null) scope.launch {
                         if (vm.runCommand("recycle.purge", mapOf("notebook" to nb, "id" to d.item.id)) != null) {
                             vm.say(R.string.purged)
+                            recycleRevision++
                             vm.refresh()
                         }
                     }
@@ -487,6 +495,8 @@ private fun BackstageScroll(content: @Composable ColumnScope.() -> Unit) {
 private fun InfoPage(
     vm: AppViewModel,
     ed: PageEditor?,
+    backupRevision: Int,
+    recycleRevision: Int,
     onPickPage: (BackstagePage) -> Unit,
     onDialog: (BackstageDialog) -> Unit,
     onBackup: () -> Unit,
@@ -534,10 +544,10 @@ private fun InfoPage(
                 BackstageTextButton(stringResource(R.string.backup_now), enabled = ed != null, onClick = onBackup)
                 BackstageTextButton(stringResource(R.string.file_save_copy), onClick = { onPickPage(BackstagePage.SaveCopy) })
             }
-            BackupListContent(vm) { onDialog(BackstageDialog.RestoreBackup(it)) }
+            BackupListContent(vm, refresh = backupRevision) { onDialog(BackstageDialog.RestoreBackup(it)) }
         }
         BackstageCard(stringResource(R.string.recycle_bin)) {
-            RecycleListContent(vm, notebook?.path) { onDialog(BackstageDialog.Purge(it)) }
+            RecycleListContent(vm, notebook?.path, refresh = recycleRevision) { onDialog(BackstageDialog.Purge(it)) }
         }
     }
 }
@@ -579,7 +589,7 @@ private fun OpenPage(vm: AppViewModel, onDialog: (BackstageDialog) -> Unit) {
 }
 
 @Composable
-private fun SaveCopyPage(vm: AppViewModel, ed: PageEditor?, onPackage: () -> Unit, onBackup: () -> Unit, onDialog: (BackstageDialog) -> Unit, onShare: () -> Unit) {
+private fun SaveCopyPage(vm: AppViewModel, ed: PageEditor?, backupRevision: Int, onPackage: () -> Unit, onBackup: () -> Unit, onDialog: (BackstageDialog) -> Unit, onShare: () -> Unit) {
     val c = LocalChrome.current
     BackstageScroll {
         BackstageHeading(stringResource(R.string.file_save_copy))
@@ -595,7 +605,7 @@ private fun SaveCopyPage(vm: AppViewModel, ed: PageEditor?, onPackage: () -> Uni
             }
             BackstageCard(stringResource(R.string.backups)) {
                 BackstageTextButton(stringResource(R.string.backup_now), onClick = onBackup)
-                BackupListContent(vm) { onDialog(BackstageDialog.RestoreBackup(it)) }
+                BackupListContent(vm, refresh = backupRevision) { onDialog(BackstageDialog.RestoreBackup(it)) }
             }
         }
     }

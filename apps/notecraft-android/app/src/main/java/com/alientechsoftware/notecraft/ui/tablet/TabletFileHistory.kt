@@ -48,11 +48,11 @@ internal fun defaultExportFolder(context: Context): File =
     File(context.getExternalFilesDir(null) ?: context.filesDir, "exports").apply { mkdirs() }
 
 @Composable
-internal fun BackupListContent(vm: AppViewModel, onRestore: (BackupItem) -> Unit) {
+internal fun BackupListContent(vm: AppViewModel, refresh: Int = 0, onRestore: (BackupItem) -> Unit) {
     val c = LocalChrome.current
     val context = LocalContext.current
     var items by remember { mutableStateOf<List<BackupItem>?>(null) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(refresh) {
         val folder = defaultBackupFolder(context).absolutePath
         items = vm.runCommand("backup.list", mapOf("folder" to folder))?.let(::parseBackups) ?: emptyList()
     }
@@ -87,7 +87,7 @@ internal fun BackupListContent(vm: AppViewModel, onRestore: (BackupItem) -> Unit
 
 /** The recycle bin list for [notebook], with Restore and Delete permanently actions. */
 @Composable
-internal fun RecycleListContent(vm: AppViewModel, notebook: String?, onPurge: (RecycledItem) -> Unit) {
+internal fun RecycleListContent(vm: AppViewModel, notebook: String?, refresh: Int = 0, onPurge: (RecycledItem) -> Unit) {
     val c = LocalChrome.current
     if (notebook == null) {
         Text(stringResource(R.string.no_notebook), color = c.wideBarMuted, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
@@ -96,7 +96,7 @@ internal fun RecycleListContent(vm: AppViewModel, notebook: String?, onPurge: (R
     var items by remember(notebook) { mutableStateOf<List<RecycledItem>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(notebook, reload) {
+    LaunchedEffect(notebook, reload, refresh) {
         items = vm.runCommand("recycle.list", mapOf("notebook" to notebook))?.let(::parseRecycled) ?: emptyList()
     }
     val list = items
@@ -169,6 +169,7 @@ fun HistoryTab(
     val scope = rememberCoroutineScope()
     var purgeItem by remember { mutableStateOf<RecycledItem?>(null) }
     var backupRestore by remember { mutableStateOf<BackupItem?>(null) }
+    var recycleRevision by remember { mutableIntStateOf(0) }
     TabSubBar(onCloseTab) {
         SubBarButton(NoteIcons.Undo, stringResource(R.string.undo), enabled = canUndo, onClick = onUndo)
         SubBarButton(NoteIcons.Redo, stringResource(R.string.redo), enabled = canRedo, onClick = onRedo)
@@ -185,7 +186,7 @@ fun HistoryTab(
         PopoverButton(
             PopoverKind.Recycle, popover, setPopover, NoteIcons.Trash, stringResource(R.string.recycle_bin),
             enabled = true, title = stringResource(R.string.recycle_bin), width = 380.dp,
-        ) { _ -> RecycleListContent(vm, notebook?.path) { item -> purgeItem = item } }
+        ) { _ -> RecycleListContent(vm, notebook?.path, refresh = recycleRevision) { item -> purgeItem = item } }
         PopoverButton(
             PopoverKind.Backups, popover, setPopover, NoteIcons.Book, stringResource(R.string.backups),
             enabled = true, title = stringResource(R.string.backups), width = 380.dp,
@@ -202,6 +203,7 @@ fun HistoryTab(
                 if (nb != null) scope.launch {
                     if (vm.runCommand("recycle.purge", mapOf("notebook" to nb, "id" to item.id)) != null) {
                         vm.say(R.string.purged)
+                        recycleRevision++
                         vm.refresh()
                     }
                 }
