@@ -309,12 +309,12 @@
     <string name="colour_indigo">इंडिगो</string>
     <string name="colour_plum">बेर</string>
     <string name="colour_sky_blue">आसमानी नीला</string>
-    <string name="colour_dark_grey">गहरा भूरा</string>
+    <string name="colour_dark_grey">गहरा धूसर</string>
     <string name="colour_grey">धूसर</string>
     <string name="colour_rose">गुलाब</string>
     <string name="colour_crimson">क्रिमसन</string>
     <string name="colour_lavender">लैवेंडर</string>
-    <string name="colour_light_grey">हल्का भूरा</string>
+    <string name="colour_light_grey">हल्का धूसर</string>
     <string name="shapes_unavailable">आकृतियाँ अभी उपलब्ध नहीं हैं.</string>
     <string name="send_pdf">पीडीएफ</string>
     <string name="portable_package">पोर्टेबल पैकेज</string>
@@ -329,7 +329,7 @@
     <string name="recycle_bin">रीसायकल बिन</string>
     <string name="recycle_empty">रीसायकल बिन खाली है.</string>
     <string name="purge_title">स्थायी रूप से हटाएँ?</string>
-    <string name="purge_body">\"%1$s\" को स्थायी रूप से हटा दिया जाएगा। इसे असंपादित नहीं किया जा सकता है।</string>
+    <string name="purge_body">\"%1$s\" को स्थायी रूप से हटा दिया जाएगा। इसे पूर्ववत नहीं किया जा सकता।</string>
     <string name="purged">स्थायी रूप से हटा दिया गया.</string>
     <string name="no_notebook">सबसे पहले एक नोटबुक खोलें.</string>
     <string name="export_summary">%1$s · %2$d पृष्ठ · %3$d फ़ाइलें · %4$d बाइट्स</string>

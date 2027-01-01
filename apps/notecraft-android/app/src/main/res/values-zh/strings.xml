@@ -362,7 +362,7 @@
     <string name="link_and_models">链接和型号</string>
     <string name="page_link">此笔记本中的页面</string>
     <string name="insert_template">插入模板</string>
-    <string name="paper_none">平原</string>
+    <string name="paper_none">空白</string>
     <string name="paper_ruled">横线</string>
     <string name="paper_grid">网格</string>
     <string name="focus_mode">对焦模式</string>

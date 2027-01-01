@@ -323,7 +323,7 @@
     <string name="colour_light_grey">Светло-серый</string>
     <string name="shapes_unavailable">Формы пока недоступны.</string>
     <string name="send_pdf">PDF</string>
-    <string name="portable_package">Портативная упаковка</string>
+    <string name="portable_package">Архив для переноса</string>
     <string name="backups">Резервные копии</string>
     <string name="backup_now">Резервное копирование сейчас</string>
     <string name="backup_done">Бэкап сделан.</string>
@@ -345,7 +345,7 @@
     <string name="no_results">Никаких результатов.</string>
     <string name="versions">Версии</string>
     <string name="no_versions">Сохраненных версий пока нет.</string>
-    <string name="version_files">%1$d файлы</string>
+    <string name="version_files">Файлов: %1$d</string>
     <string name="restore_version">Восстановить эту версию</string>
     <string name="restore_version_title">Восстановить эту версию?</string>
     <string name="restore_version_body">Сначала сохраняется текущая страница, затем восстанавливается эта версия.</string>

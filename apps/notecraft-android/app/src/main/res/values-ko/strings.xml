@@ -362,7 +362,7 @@
     <string name="link_and_models">링크 및 모델</string>
     <string name="page_link">이 노트의 페이지</string>
     <string name="insert_template">템플릿 삽입</string>
-    <string name="paper_none">평야</string>
+    <string name="paper_none">줄 없음</string>
     <string name="paper_ruled">줄 있음</string>
     <string name="paper_grid">그리드</string>
     <string name="focus_mode">초점 모드</string>
@@ -376,7 +376,7 @@
     <string name="resize_sidebar">사이드바 크기 조정</string>
     <string name="back_to_notebook">노트북으로 돌아가기</string>
     <string name="file_info">정보</string>
-    <string name="file_new">새 색</string>
+    <string name="file_new">새로 만들기</string>
     <string name="file_open">열기</string>
     <string name="file_save_copy">사본 저장</string>
     <string name="file_print">인쇄</string>

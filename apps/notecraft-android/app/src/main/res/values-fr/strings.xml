@@ -320,7 +320,7 @@
     <string name="colour_light_grey">Gris clair</string>
     <string name="shapes_unavailable">Les formes ne sont pas encore disponibles.</string>
     <string name="send_pdf">PDF</string>
-    <string name="portable_package">Forfait portable</string>
+    <string name="portable_package">Archive portable</string>
     <string name="backups">Sauvegardes</string>
     <string name="backup_now">Sauvegarder maintenant</string>
     <string name="backup_done">Sauvegarde effectuée.</string>
@@ -368,7 +368,7 @@
     <string name="link_and_models">Lien et modèles</string>
     <string name="page_link">Page de ce cahier</string>
     <string name="insert_template">Insérer un modèle</string>
-    <string name="paper_none">Plaine</string>
+    <string name="paper_none">Sans lignes</string>
     <string name="paper_ruled">Ligné</string>
     <string name="paper_grid">Grille</string>
     <string name="focus_mode">Mode de mise au point</string>

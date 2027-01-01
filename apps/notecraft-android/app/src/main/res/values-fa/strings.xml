@@ -365,7 +365,7 @@
     <string name="link_and_models">لینک و مدل ها</string>
     <string name="page_link">صفحه در این دفترچه</string>
     <string name="insert_template">درج الگو</string>
-    <string name="paper_none">دشت</string>
+    <string name="paper_none">بدون خط</string>
     <string name="paper_ruled">خط‌دار</string>
     <string name="paper_grid">شبکه</string>
     <string name="focus_mode">حالت فوکوس</string>
