@@ -55,6 +55,9 @@ import kotlin.math.roundToInt
  * in the PDF); pictures go in as pictures. A sheet ends between two lines, rows or blocks where
  * it can, so nothing is cut in two.
  */
+internal fun pdfNaturalWidth(ownWidthPx: Int, density: Float, kind: String): Float =
+    if (kind == "drawing") ownWidthPx / density else naturalPictureWidth(ownWidthPx)
+
 internal object PagePdf {
     /** A4, in PDF points (1/72 inch). */
     const val SHEET_WIDTH = 595
@@ -529,8 +532,9 @@ internal object PagePdf {
                 return top + alt.height
             }
             // As the page view shows it (ImageBlock, DrawingBlock): the width it was given, else its
-            // own size, and never wider than the page.
-            val natural = ownWidth / k
+            // own size, and never wider than the page. A picture's pixels are page points on screen;
+            // a rendered drawing's bitmap is still pixels at the screen density.
+            val natural = pdfNaturalWidth(ownWidth, k, kind)
             val wanted = block.width?.toFloat()?.takeIf { kind == "picture" } ?: natural
             val shown = minOf(wanted, w)
             val height = shown * bitmap.height / max(1, bitmap.width)

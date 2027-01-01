@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -88,9 +87,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -150,6 +153,8 @@ import com.alientechsoftware.notecraft.engine.FileCard
 import com.alientechsoftware.notecraft.engine.Span
 import com.alientechsoftware.notecraft.engine.SpanEdit
 import com.alientechsoftware.notecraft.engine.TableLook
+import com.alientechsoftware.notecraft.ui.tablet.TabletPageShell
+import com.alientechsoftware.notecraft.ui.tablet.usesInkUndo
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -158,7 +163,8 @@ import kotlinx.coroutines.withContext
 /** A point of type on the page, in sp: 11 pt body text is 16 sp, as the phone apps draw it. */
 private const val SP_PER_PT = 16f / 11f
 
-private val TABS = listOf(R.string.tab_home, R.string.tab_insert, R.string.tab_draw, R.string.tab_view)
+/** A picture's natural width in page points: its pixels at 100% zoom, as the desktop lays it out. */
+internal fun naturalPictureWidth(ownWidthPx: Int): Float = ownWidthPx.toFloat()
 
 /**
  * What another app drags onto the page: a screenshot's preview, a picture in a browser or a
@@ -181,8 +187,9 @@ private fun pictureDrop(context: android.content.Context, vm: AppViewModel) = ob
 fun PageScreen(vm: AppViewModel, ed: PageEditor) {
     val c = LocalChrome.current
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val narrow = isNarrow()
     var zoom by remember(ed) { mutableFloatStateOf(1f) }
+    val changeZoom: (Float) -> Unit = { value -> zoom = value.coerceIn(0.5f, 3f) }
     var linkDialog by remember { mutableStateOf(false) }
     var editLink by remember { mutableStateOf<PageEditor.LinkRun?>(null) }
     var altText by remember { mutableStateOf<Int?>(null) }
@@ -195,7 +202,7 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
     var organizeDialog by remember { mutableStateOf(false) }
     var sendDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    BackHandler(enabled = ed.find != null) { ed.find = null }
+    BackHandler(enabled = narrow && ed.find != null) { ed.find = null }
     val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { vm.attach(it, picture = true) } }
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.attach(it, picture = false) } }
     // A photo taken for a quick note goes to the cache first, where the camera app may write it.
@@ -223,16 +230,22 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
         if (granted) startRecording() else vm.say(R.string.microphone_needed)
     }
     // Leaving the page, or the app, ends a recording and keeps what was said: the app sent to the
-    // background stops it as well, though the page stays open behind.
-    DisposableEffect(ed) { onDispose { if (recorder.recording) stopRecording() } }
+    // background stops it as well, though the page stays open behind. Tablet Back stops it before
+    // flushing the page, so the activity is not finished with the attachment still pending.
+    val stopForExit = { if (recorder.recording) stopRecording() }
+    DisposableEffect(ed) {
+        vm.stopRecordingForExit = stopForExit
+        onDispose {
+            if (vm.stopRecordingForExit === stopForExit) vm.stopRecordingForExit = null
+            if (recorder.recording) stopRecording()
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (recorder.recording) stopRecording() }
-    val title = if (vm.fromRecent) stringResource(R.string.recent_pages) else vm.sectionOf(ed.doc.path)?.title.orEmpty()
-    val narrow = isNarrow()
     // Narrow phones: the pen in the bar starts drawing with the tool used last.
     var narrowTool by rememberSaveable { mutableIntStateOf(1) }
     // Read so Undo and Redo follow every change. While drawing they take back ink.
     ed.revision
-    val inkSteps = ed.ink?.takeIf { if (narrow) drawTool != null else tab == 2 }
+    val inkSteps = ed.ink?.takeIf { usesInkUndo(drawTool, if (drawTool != null) com.alientechsoftware.notecraft.ui.tablet.EditorMode.Ink else com.alientechsoftware.notecraft.ui.tablet.EditorMode.Text) }
     inkSteps?.revision
     val canUndo = inkSteps?.canUndo() ?: ed.canUndo()
     val canRedo = inkSteps?.canRedo() ?: ed.canRedo()
@@ -308,105 +321,123 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
         stringResource(R.string.settings) to { vm.open(Screen.Settings) },
     )
     val drop = remember(vm, context) { pictureDrop(context, vm) }
-    Column(Modifier.fillMaxSize().background(c.ribbon).dragAndDropTarget(shouldStartDragAndDrop = { true }, target = drop)) {
-        if (ed.find != null) {
-            FindBar(ed) { ed.find = null }
-            if (!narrow) RibbonTabs(TABS.map { stringResource(it) }, tab) { tab = it }
-        } else if (narrow) {
-            // A plain bar: back to the list, then Search (Undo and Redo while typing or
-            // drawing), the pen, and More, which also holds Undo and Redo.
-            TopBar("", navIcon = NoteIcons.Arrow, navLabel = stringResource(R.string.back), onNav = vm::showNav) {
-                val drawing = drawTool != null
-                if (drawing || ed.caretIn || ed.cellIn) {
-                    BarIcon(NoteIcons.Undo, undoLabel, enabled = canUndo, onClick = undo)
-                    BarIcon(NoteIcons.Redo, redoLabel, enabled = canRedo, onClick = redo)
-                } else {
-                    BarIcon(NoteIcons.Search, stringResource(R.string.search)) { vm.open(Screen.Search) }
-                }
-                // The pen shows the tool it draws with: the one in use, or the one used last.
-                val shown = drawTool ?: narrowTool
-                val icon = when {
-                    shown == ERASER -> NoteIcons.Eraser
-                    shown == LASSO -> NoteIcons.Lasso
-                    InkLayer.RACK.getOrNull(shown)?.tool == "highlighter" -> NoteIcons.MarkerTip
-                    else -> NoteIcons.PenTip
-                }
-                PenButton(drawing, icon, enabled = ed.ink?.canDraw == true) {
-                    if (drawing) {
-                        drawTool = null
-                    } else {
-                        drawTool = narrowTool
-                        focus.clearFocus()
+    val pageBody: @Composable (Modifier) -> Unit = { modifier ->
+        PageTextMenu(modifier, suppressed = ed.linkBar != null || ed.pictureBar != null) {
+            // Selected words are shaded grey, with handles in the accent; a tapped link
+            // shows its bar and no caret handle.
+            val selection = TextSelectionColors(
+                handleColor = if (ed.linkBar != null) Color.Transparent else c.accent,
+                backgroundColor = if (c.dark) Color(0xFF6C6A68) else Color(0xFFC6C6C6),
+            )
+            CompositionLocalProvider(LocalTextSelectionColors provides selection) {
+                // Each page gets its own lines: one opened from a link must not take
+                // over the last page's caret, selection or scroll.
+                key(ed) {
+                    val topInset = when {
+                        narrow -> 0.dp
+                        ed.find != null -> 76.dp
+                        recordingSince != null -> 108.dp
+                        else -> 64.dp
                     }
-                }
-                BarMenu(listOf(undoLabel to undo, redoLabel to redo) + pageMenu) { label ->
-                    when (label) {
-                        undoLabel -> canUndo
-                        redoLabel -> canRedo
-                        else -> true
-                    }
-                }
-            }
-        } else {
-            TopBar(title, navIcon = NoteIcons.Menu, navLabel = stringResource(R.string.navigation), onNav = vm::showNav) {
-                BarIcon(NoteIcons.Search, stringResource(R.string.search)) { vm.open(Screen.Search) }
-                BarIcon(NoteIcons.Undo, undoLabel, enabled = canUndo, onClick = undo)
-                BarIcon(NoteIcons.Redo, redoLabel, enabled = canRedo, onClick = redo)
-                // The wide layout's menu has no Find on Page: Search on the bar does that job.
-                BarMenu(pageMenu.filter { it.first != findLabel })
-            }
-            RibbonTabs(TABS.map { stringResource(it) }, tab) {
-                tab = it
-                if (it != 2) drawTool = null
-            }
-        }
-        if (!narrow) {
-            when (tab) {
-                0 -> HomeRibbon(vm, ed)
-                1 -> InsertRibbon(vm, ed, recording = recordingSince != null, onPicture = onPicture, onAudio = onAudio, onFile = onFile, onLink = { linkDialog = true })
-                2 -> DrawRibbon(ed, drawTool, onNib = vm::setNib) {
-                    drawTool = it
-                    // A pen down puts the keyboard away: the page is drawn on, not typed in.
-                    if (it != null) focus.clearFocus()
-                }
-                else -> ViewRibbon(vm, ed, zoom) { zoom = it }
-            }
-        }
-        recordingSince?.let { since -> RecordingBar(since, onStop = stopRecording) }
-        if (!ed.editable) ReadOnlyNote(ed)
-        Column(Modifier.weight(1f).imePadding()) {
-            Box(Modifier.weight(1f)) {
-                // selected words get the page's own card menu
-                PageTextMenu(Modifier.fillMaxSize(), suppressed = ed.linkBar != null || ed.pictureBar != null) {
-                    // Selected words are shaded grey, with handles in the accent; a tapped link
-                    // shows its bar and no caret handle.
-                    val selection = TextSelectionColors(
-                        handleColor = if (ed.linkBar != null) Color.Transparent else c.accent,
-                        backgroundColor = if (c.dark) Color(0xFF6C6A68) else Color(0xFFC6C6C6),
+                    PageCanvas(
+                        vm, ed, zoom, onZoom = changeZoom, tool = drawTool, modifier = Modifier.fillMaxSize(),
+                        contentTopInset = topInset,
+                        contentBottomInset = if (narrow) 0.dp else 72.dp,
                     )
-                    CompositionLocalProvider(LocalTextSelectionColors provides selection) {
-                        // Each page gets its own lines: one opened from a link must not take
-                        // over the last page's caret, selection or scroll.
-                        key(ed) {
-                            PageCanvas(vm, ed, zoom, onZoom = { zoom = it }, tool = drawTool, modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+    }
+    if (!narrow) {
+        TabletPageShell(
+            vm = vm,
+            ed = ed,
+            drawTool = drawTool,
+            onDrawTool = { drawTool = it },
+            zoom = zoom,
+            onZoom = changeZoom,
+            canUndo = canUndo,
+            canRedo = canRedo,
+            onUndo = undo,
+            onRedo = redo,
+            recording = recordingSince != null,
+            onPicture = onPicture,
+            onAudio = onAudio,
+            onFile = onFile,
+            onLink = { linkDialog = true },
+            onVoice = onVoice,
+            onOrganize = { organizeDialog = true },
+            onSend = { sendDialog = true },
+            onDeletePage = { deleteDialog = true },
+            pageContent = {
+                Column(Modifier.fillMaxSize().dragAndDropTarget(shouldStartDragAndDrop = { true }, target = drop)) {
+                    if (!ed.editable) ReadOnlyNote(ed)
+                    pageBody(Modifier.weight(1f).fillMaxWidth())
+                }
+            },
+            findBar = { FindBar(ed) { ed.find = null } },
+            recordingBar = { recordingSince?.let { since -> RecordingBar(since, onStop = stopRecording) } },
+        )
+    } else {
+        Column(Modifier.fillMaxSize().background(c.ribbon).dragAndDropTarget(shouldStartDragAndDrop = { true }, target = drop)) {
+            if (ed.find != null) {
+                FindBar(ed) { ed.find = null }
+            } else {
+                // A plain bar: back to the list, then Search (Undo and Redo while typing or
+                // drawing), the pen, and More, which also holds Undo and Redo.
+                TopBar("", navIcon = NoteIcons.Arrow, navLabel = stringResource(R.string.back), onNav = vm::showNav) {
+                    val drawing = drawTool != null
+                    if (drawing || ed.caretIn || ed.cellIn) {
+                        BarIcon(NoteIcons.Undo, undoLabel, enabled = canUndo, onClick = undo)
+                        BarIcon(NoteIcons.Redo, redoLabel, enabled = canRedo, onClick = redo)
+                    } else {
+                        BarIcon(NoteIcons.Search, stringResource(R.string.search)) { vm.open(Screen.Search) }
+                    }
+                    // The pen shows the tool it draws with: the one in use, or the one used last.
+                    val shown = drawTool ?: narrowTool
+                    val icon = when {
+                        shown == ERASER -> NoteIcons.Eraser
+                        shown == LASSO -> NoteIcons.Lasso
+                        InkLayer.RACK.getOrNull(shown)?.tool == "highlighter" -> NoteIcons.MarkerTip
+                        else -> NoteIcons.PenTip
+                    }
+                    PenButton(drawing, icon, enabled = ed.ink?.canDraw == true) {
+                        if (drawing) {
+                            drawTool = null
+                        } else {
+                            drawTool = narrowTool
+                            focus.clearFocus()
+                        }
+                    }
+                    BarMenu(listOf(undoLabel to undo, redoLabel to redo) + pageMenu) { label ->
+                        when (label) {
+                            undoLabel -> canUndo
+                            redoLabel -> canRedo
+                            else -> true
                         }
                     }
                 }
-                // In the light theme the ribbon, or a narrow phone's bar, casts a soft shadow onto the page.
-                if (!c.dark) {
-                    val (deep, alpha) = if (narrow) 6.dp to 0x1E else 2.5.dp to 0x14
-                    Box(Modifier.fillMaxWidth().height(deep).background(Brush.verticalGradient(listOf(Color(alpha shl 24), Color.Transparent))))
-                }
-                val tool = drawTool
-                if (narrow && tool != null) {
-                    DrawCard(tool, Modifier.fillMaxWidth()) {
-                        drawTool = it
-                        if (it != ERASER) narrowTool = it
+            }
+            recordingSince?.let { since -> RecordingBar(since, onStop = stopRecording) }
+            if (!ed.editable) ReadOnlyNote(ed)
+            Column(Modifier.weight(1f).imePadding()) {
+                Box(Modifier.weight(1f)) {
+                    pageBody(Modifier.fillMaxSize())
+                    // In the light theme the phone's bar casts a soft shadow onto the page.
+                    if (!c.dark) {
+                        Box(Modifier.fillMaxWidth().height(6.dp).background(Brush.verticalGradient(listOf(Color(0x1E shl 24), Color.Transparent))))
+                    }
+                    val tool = drawTool
+                    if (tool != null) {
+                        DrawCard(tool, Modifier.fillMaxWidth()) {
+                            drawTool = it
+                            if (it != ERASER) narrowTool = it
+                        }
                     }
                 }
-            }
-            if (narrow && (ed.caretIn || ed.cellIn) && ed.editable && drawTool == null) {
-                CommandRow(vm, ed, recording = recordingSince != null, onPicture = onPicture, onVoice = onVoice, onAudio = onAudio, onFile = onFile, onLink = { linkDialog = true })
+                if ((ed.caretIn || ed.cellIn) && ed.editable && drawTool == null) {
+                    CommandRow(vm, ed, recording = recordingSince != null, onPicture = onPicture, onVoice = onVoice, onAudio = onAudio, onFile = onFile, onLink = { linkDialog = true })
+                }
             }
         }
     }
@@ -447,9 +478,9 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
             onDismiss = { vm.insertAs = null },
         )
     }
-    BackHandler(enabled = ed.pictureBar != null) { ed.pictureBar = null }
+    BackHandler(enabled = narrow && ed.pictureBar != null) { ed.pictureBar = null }
     // Back puts a tapped link's bar away, the caret after the link.
-    BackHandler(enabled = ed.linkBar != null) {
+    BackHandler(enabled = narrow && ed.linkBar != null) {
         ed.linkBar?.let { it.select(TextRange(it.run.end)) }
         ed.linkBar = null
     }
@@ -489,7 +520,7 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
  * off the main thread into a folder of its own in the cache's send folder (older ones are cleared
  * a day later).
  */
-private suspend fun sendPage(context: android.content.Context, vm: AppViewModel, ed: PageEditor, how: String) {
+internal suspend fun sendPage(context: android.content.Context, vm: AppViewModel, ed: PageEditor, how: String) {
     val title = ed.title.ifBlank { context.getString(R.string.untitled_page) }
     fun share(send: Intent) {
         send.putExtra(Intent.EXTRA_SUBJECT, title)
@@ -584,9 +615,22 @@ fun PagePreview(vm: AppViewModel, ed: PageEditor, modifier: Modifier) {
     PageCanvas(vm, ed, zoom, onZoom = { zoom = it }, tool = null, modifier = modifier)
 }
 
-/** The page: its colour and paper, the title over its rule, the date, and the box of text. */
+/**
+ * The page: its colour and paper, the title over its rule, the date, and the box of text, laid
+ * out and drawn exactly as upstream's page view. [contentTopInset] and [contentBottomInset] only
+ * keep the floating tablet shell tools off the page; ink and words share the same page origin.
+ */
 @Composable
-private fun PageCanvas(vm: AppViewModel, ed: PageEditor, zoom: Float, onZoom: (Float) -> Unit, tool: Int?, modifier: Modifier) {
+private fun PageCanvas(
+    vm: AppViewModel,
+    ed: PageEditor,
+    zoom: Float,
+    onZoom: (Float) -> Unit,
+    tool: Int?,
+    modifier: Modifier,
+    contentTopInset: androidx.compose.ui.unit.Dp = 0.dp,
+    contentBottomInset: androidx.compose.ui.unit.Dp = 0.dp,
+) {
     val c = LocalChrome.current
     val bg = NoteColors.pageTint(ed.pageColor, c.dark, c.page)
     val density = LocalDensity.current
@@ -618,47 +662,51 @@ private fun PageCanvas(vm: AppViewModel, ed: PageEditor, zoom: Float, onZoom: (F
             }
         },
     ) {
-        val viewport = maxHeight
+        val viewport = (maxHeight - contentTopInset).coerceAtLeast(1.dp)
         // Send > PDF lays the page out as wide as it is here at its own size.
         ed.pageWidth = maxWidth.value
         // Where the page's top corner is in the window as it scrolls, for the lasso's card.
         var origin by remember { mutableStateOf(Offset.Zero) }
-        CompositionLocalProvider(LocalDensity provides Density(density.density * zoom, density.fontScale)) {
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = viewport / zoom).paper(ed.paper, c)
-                    .inkUnder(ed.ink, paths, c.dark)
-                    .inkInput(ed.ink, tool, onStroke = vm::addStroke, onErased = vm::inkEdited)
-                    .inkOver(ed.ink, paths, c.dark, nib, c.accent)
-                    .onGloballyPositioned { origin = it.positionInWindow() },
-            ) {
-                PageHeader(ed, onEdit = vm::edited)
-                Spacer(Modifier.height(36.dp))
-                TextBox(vm, ed)
-                // Below the text: a tap there writes at the end of the page.
-                Box(
-                    Modifier.fillMaxWidth().heightIn(min = 240.dp).clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        enabled = ed.editable,
-                    ) {
-                        val last = ed.blocks.indexOfLast { it.isText }
-                        val target = if (last > ed.dateBlock() && ed.blocks[last].plainText.isEmpty()) last else ed.appendParagraph()
-                        ed.pendingFocus = target to ed.blocks[target].plainText.length
-                        vm.edited()
-                    },
-                )
-            }
-            // Strokes the lasso chose: a card over them, as over chosen words, to delete them
-            // (they are moved by dragging them). Gone while they are being dragged.
-            val layer = ed.ink
-            if (tool == LASSO && layer != null && layer.chosen.isNotEmpty() && layer.dragging == Offset.Zero) {
-                val box = layer.chosenBounds()
-                if (box != null) {
-                    val d = LocalDensity.current.density
-                    MenuBar(
-                        androidx.compose.ui.geometry.Rect(origin + box.topLeft * d, origin + box.bottomRight * d),
-                        listOf(stringResource(R.string.delete) to { if (layer.deleteChosen()) vm.inkEdited() }),
+        Box(Modifier.fillMaxSize().padding(top = contentTopInset)) {
+            CompositionLocalProvider(LocalDensity provides Density(density.density * zoom, density.fontScale)) {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = viewport / zoom).paper(ed.paper, c)
+                        .inkUnder(ed.ink, paths, c.dark)
+                        .inkInput(ed.ink, tool, onStroke = vm::addStroke, onErased = vm::inkEdited)
+                        .inkOver(ed.ink, paths, c.dark, nib, c.accent)
+                        .onGloballyPositioned { origin = it.positionInWindow() },
+                ) {
+                    PageHeader(ed, onEdit = vm::edited)
+                    Spacer(Modifier.height(36.dp))
+                    TextBox(vm, ed)
+                    // Below the text: a tap there writes at the end of the page.
+                    Box(
+                        Modifier.fillMaxWidth().heightIn(min = 240.dp).clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            enabled = ed.editable,
+                        ) {
+                            val last = ed.blocks.indexOfLast { it.isText }
+                            val target = if (last > ed.dateBlock() && ed.blocks[last].plainText.isEmpty()) last else ed.appendParagraph()
+                            ed.pendingFocus = target to ed.blocks[target].plainText.length
+                            vm.edited()
+                        },
                     )
+                    // Room to scroll the end of the page clear of the floating zoom pill.
+                    if (contentBottomInset > 0.dp) Spacer(Modifier.height(contentBottomInset / zoom))
+                }
+                // Strokes the lasso chose: a card over them, as over chosen words, to delete them
+                // (they are moved by dragging them). Gone while they are being dragged.
+                val layer = ed.ink
+                if (tool == LASSO && layer != null && layer.chosen.isNotEmpty() && layer.dragging == Offset.Zero) {
+                    val box = layer.chosenBounds()
+                    if (box != null) {
+                        val d = LocalDensity.current.density
+                        MenuBar(
+                            androidx.compose.ui.geometry.Rect(origin + box.topLeft * d, origin + box.bottomRight * d),
+                            listOf(stringResource(R.string.delete) to { if (layer.deleteChosen()) vm.inkEdited() }),
+                        )
+                    }
                 }
             }
         }
@@ -1615,8 +1663,11 @@ private fun ImageBlock(vm: AppViewModel, ed: PageEditor, index: Int, block: Bloc
     val aspect = b.width.toFloat() / b.height.coerceAtLeast(1)
     BoxWithConstraints(Modifier.padding(vertical = 4.dp)) {
         val widest = maxWidth
-        // Its own size, or the width the page gives it; never wider than the page.
-        val wanted = live?.dp ?: block.width?.toFloat()?.dp ?: with(density) { p.ownWidth.toDp() }
+        // Its own page-point size (a picture pixel is a page point, as on the desktop), the
+        // width the writer gave it, or the width from a resize handle; never wider than the page.
+        // Page points are laid out in the zoomed density, so pictures grow and shrink with the zoom
+        // exactly as the words and the strokes do.
+        val wanted = live?.dp ?: block.width?.toFloat()?.dp ?: naturalPictureWidth(p.ownWidth).dp
         val shown = minOf(wanted, widest)
         Box(Modifier.width(shown).aspectRatio(aspect)) {
             Image(

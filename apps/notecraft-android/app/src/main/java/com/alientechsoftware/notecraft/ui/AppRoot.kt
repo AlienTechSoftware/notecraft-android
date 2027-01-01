@@ -43,9 +43,11 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
@@ -58,7 +60,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alientechsoftware.notecraft.ui.tablet.BackstagePage
+import com.alientechsoftware.notecraft.ui.tablet.TabletBackstage
+import com.alientechsoftware.notecraft.ui.tablet.TabletNavScreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppRoot(vm: AppViewModel) {
@@ -71,17 +77,37 @@ fun AppRoot(vm: AppViewModel) {
         }
     }
     val narrow = isNarrow()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var finishing by remember { mutableStateOf(false) }
     SideEffect { vm.narrowLayout = narrow }
     val canGoBack = vm.stack.size > 1 || vm.selection != null || (vm.navFolder != null && vm.navFolder != vm.navNotebook) ||
         (narrow && vm.narrowList != NarrowList.Notebooks)
-    BackHandler(enabled = canGoBack) { vm.back() }
+    BackHandler(enabled = canGoBack) {
+        // A tablet page is the whole workspace (the sidebar sits beside it); Back leaves the app
+        // rather than landing on the navigation screen, which would open the page again. Wait
+        // for pending ink, strokes and recording attachment before finishing the activity.
+        if (!narrow && vm.screen is Screen.Page && vm.stack.size <= 2) {
+            if (!finishing) {
+                finishing = true
+                scope.launch {
+                    vm.flushForExit()
+                    (context as? android.app.Activity)?.finish() ?: vm.back()
+                }
+            }
+        } else {
+            vm.back()
+        }
+    }
+    val tabletChrome = !narrow && (vm.screen is Screen.Page || vm.screen is Screen.Nav)
     Column(Modifier.fillMaxSize().background(c.column)) {
-        StatusStrip()
+        // The tablet shell draws its own status inset inside its top chrome.
+        if (!tabletChrome) StatusStrip()
         Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
             when {
                 vm.loading -> Loading()
                 else -> when (val s = vm.screen) {
-                    Screen.Nav -> NavScreen(vm)
+                    Screen.Nav -> if (!narrow) TabletNavScreen(vm) else NavScreen(vm)
                     is Screen.Page -> vm.editor?.let { PageScreen(vm, it) } ?: Loading()
                     Screen.Search -> SearchScreen(vm)
                     Screen.Settings -> SettingsScreen(vm)
@@ -202,6 +228,10 @@ private fun SearchScreen(vm: AppViewModel) {
 /** Settings: the theme, how new pages are written, the Welcome notebook, and About. */
 @Composable
 private fun SettingsScreen(vm: AppViewModel) {
+    if (!isNarrow()) {
+        TabletBackstage(vm = vm, ed = vm.editor, initialPage = BackstagePage.Options, onExit = { vm.back() })
+        return
+    }
     val c = LocalChrome.current
     var themeDialog by remember { mutableStateOf(false) }
     var formatDialog by remember { mutableStateOf(false) }

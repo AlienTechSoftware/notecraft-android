@@ -589,7 +589,7 @@ private fun NavDialogs(vm: AppViewModel, dialog: NavDialog?, close: () -> Unit) 
 
 /** Notebooks that are put away in the notebooks folder, and the Welcome notebook, to open again. */
 @Composable
-private fun MoreNotebooksDialog(vm: AppViewModel, close: () -> Unit) {
+internal fun MoreNotebooksDialog(vm: AppViewModel, close: () -> Unit) {
     val c = LocalChrome.current
     // Read off the main thread; null until it is.
     val closed by produceState<List<String>?>(null) { value = vm.closedNotebooks() }

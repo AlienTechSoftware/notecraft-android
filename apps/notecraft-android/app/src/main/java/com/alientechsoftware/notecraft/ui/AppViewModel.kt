@@ -8,6 +8,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,6 +43,44 @@ sealed interface Screen {
     data object Settings : Screen
 }
 
+/**
+ * The page to show when the tablet opens on a notebook instead of a blank workspace: the last
+ * page read in the selected section/group/notebook, or the first page of the selected section,
+ * folder or notebook. Null when there is no page there to open; the home screen then shows the
+ * notebook with its Add page action.
+ */
+internal fun firstOpenPagePath(
+    tree: List<TreeNode>,
+    navNotebook: String?,
+    navFolder: String?,
+    navSection: String?,
+    lastPage: String?,
+): String? {
+    fun nodeAt(path: String?): TreeNode? = path?.let { p -> tree.firstNotNullOfOrNull { it.find(p) } }
+    fun pageAt(path: String?): TreeNode? = nodeAt(path)?.takeIf { it.isPage }
+    fun under(path: String, folder: TreeNode): Boolean {
+        val base = folder.path.trimEnd('/') + "/"
+        return path.startsWith(base) || path == folder.path
+    }
+    fun firstPage(n: TreeNode): String? {
+        if (n.isPage) return n.path
+        for (c in n.children) firstPage(c)?.let { return it }
+        return null
+    }
+    val notebook = nodeAt(navNotebook)?.takeIf { it.isNotebook } ?: tree.firstOrNull { it.isNotebook } ?: return null
+    val section = navSection?.let { notebook.find(it) }?.takeIf { it.isSection }
+    if (section != null) {
+        lastPage?.takeIf { pageAt(it) != null && under(it, section) }?.let { return it }
+        return firstPage(section)
+    }
+    val group = navFolder?.let { notebook.find(it) }?.takeIf { it.isGroup }
+    if (group != null) {
+        lastPage?.takeIf { pageAt(it) != null && under(it, group) }?.let { return it }
+        return firstPage(group)
+    }
+    lastPage?.takeIf { pageAt(it) != null && under(it, notebook) }?.let { return it }
+    return firstPage(notebook)
+}
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var engine: NoteCraftEngine? = null
     private val prefs = app.getSharedPreferences("notecraft", Context.MODE_PRIVATE)
@@ -147,8 +187,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var defaultFormat by mutableStateOf("html")
         private set
 
+    /** Width of the tablet two-column sidebar and its sections column, in dp (persisted locally). */
+    var sidebarWidthDp by mutableFloatStateOf(prefs.getFloat("sidebar_width", 456f))
+        private set
+    var sidebarSectionsWidthDp by mutableFloatStateOf(prefs.getFloat("sidebar_sections_width", 210f))
+        private set
+
+    fun resizeSidebarWidth(deltaDp: Float) {
+        sidebarWidthDp = (sidebarWidthDp + deltaDp).coerceIn(340f, 720f)
+        prefs.edit().putFloat("sidebar_width", sidebarWidthDp).apply()
+    }
+
+    fun resizeSidebarSections(deltaDp: Float) {
+        val max = (sidebarWidthDp - 181f).coerceAtLeast(140f)
+        sidebarSectionsWidthDp = (sidebarSectionsWidthDp + deltaDp).coerceIn(140f, max)
+        prefs.edit().putFloat("sidebar_sections_width", sidebarSectionsWidthDp).apply()
+    }
+
+    /** Runs an engine command on the IO dispatcher; null on failure (the message is shown). */
+    suspend fun runCommand(command: String, params: Map<String, String> = emptyMap()): String? = io { it.run(command, params) }
+
+    /** A `notecraft:` link to a page/section, or null when it cannot be made. */
+    suspend fun linkTo(path: String): String? = io { it.linkTo(path) }
+
     private var saveJob: Job? = null
     private var inkJob: Job? = null
+    private var lastOpenJob: Job? = null
+    private val pendingAttachments = mutableListOf<Job>()
+
+    /** Stops a recording before the tablet leaves its page, so the recording is saved first. */
+    var stopRecordingForExit: (() -> Unit)? = null
 
     /** One ink save at a time: each checks the file against what the last one wrote. */
     private val inkLock = Mutex()
@@ -208,6 +276,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     asked != null -> openNode(asked)
                     page != null -> openPage(page, fromRecent = prefs.getBoolean("pageFromRecent", false))
                 }
+                // Finish restoring the remembered page before the navigation screen can auto-open
+                // a different page in the same section.
+                lastOpenJob?.join()
             }.onFailure { message = it.message ?: str(R.string.notebooks_folder_failed) }
             loading = false
         }
@@ -234,14 +305,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (navSection?.let(::node) == null) navSection = null
         val gone = recent.filter { node(it) == null }
         if (gone.isNotEmpty()) keepRecent(recent - gone.toSet()) else publishRecent()
-        val s = stack.last()
-        if (s is Screen.Page && node(s.path) == null) {
-            editor = null
-            stack.removeAt(stack.lastIndex)
+        var pageGone = false
+        for (i in stack.indices.reversed()) {
+            val s = stack[i]
+            if (s is Screen.Page && node(s.path) == null) {
+                stack.removeAt(i)
+                pageGone = true
+            }
         }
+        if (pageGone) editor = null
     }
 
     fun node(path: String): TreeNode? = tree.firstNotNullOfOrNull { it.find(path) }
+
+    /** A page to open when the app starts (or returns) on a notebook, or null when there is none. */
+    fun defaultPagePath(): String? = firstOpenPagePath(tree, navNotebook, navFolder, navSection, lastPage)
 
     /** The notebook a node is in. */
     fun notebookOf(path: String): TreeNode? = treeIndex?.notebookOf(path)?.let(::node)
@@ -377,6 +455,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun selectFolder(group: TreeNode) {
         selection = null
+        notebookOf(group.path)?.let { navNotebook = it.path }
         navFolder = group.path
         // An empty group shows no section's pages, not those of the section shown before it.
         navSection = firstSection(group)?.path
@@ -386,6 +465,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         selection = null
         narrowList = NarrowList.Pages
         navSection = path
+        val parent = parentOf(path)
+        if (parent != null) {
+            if (parent.isNotebook) {
+                navNotebook = parent.path
+                navFolder = parent.path
+            } else if (parent.isGroup) {
+                notebookOf(path)?.let { navNotebook = it.path }
+                navFolder = parent.path
+            }
+        }
         navNotebook?.let { prefs.edit().putString("section:$it", path).apply() }
     }
 
@@ -406,7 +495,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- pages ----
 
-    fun openPage(path: String, fromRecent: Boolean = this.fromRecent) = viewModelScope.launch {
+    fun openPage(path: String, fromRecent: Boolean = this.fromRecent): Job {
+        val job = viewModelScope.launch {
         selection = null
         // A page on show whose changes couldn't be written stays open, so they aren't lost by leaving it.
         if (!flushSave() && stack.any { it is Screen.Page }) return@launch
@@ -444,6 +534,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (stack.last() is Screen.Page) stack[stack.lastIndex] = Screen.Page(path) else stack.add(Screen.Page(path))
         if (ed.dirty) edited()
+        }
+        lastOpenJob = job
+        return job
     }
 
     /** A command's text answer, which comes as a JSON string. */
@@ -554,6 +647,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The app went to the background: everything typed is written now. */
     fun onPause() = viewModelScope.launch {
+        flushSave()
+        editor?.let { renameIfChanged(it) }
+    }
+
+    /**
+     * Waits until everything the open page owes the file has been written: a recording being
+     * stopped, strokes still settling in the engine, ink and page text. Called before the tablet
+     * Back leaves the activity so leaving cannot cancel a write in flight.
+     */
+    suspend fun flushForExit() {
+        stopRecordingForExit?.invoke()
+        while (true) {
+            val pending = synchronized(pendingAttachments) { pendingAttachments.toList() }
+            if (pending.isEmpty()) break
+            pending.joinAll()
+        }
         flushSave()
         editor?.let { renameIfChanged(it) }
     }
@@ -859,7 +968,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * A recording the page couldn't take stays in the cache rather than being lost.
      */
     fun attachRecording(file: File, ed: PageEditor) {
-        viewModelScope.launch {
+        val job = viewModelScope.launch {
             if (editor === ed) flushSave()
             val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to file.absolutePath)) }
             val src = asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() }
@@ -872,6 +981,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             page.insertFile(file.name, src)
             changedLater(page)
         }
+        synchronized(pendingAttachments) { pendingAttachments += job }
+        job.invokeOnCompletion { synchronized(pendingAttachments) { pendingAttachments.remove(job) } }
     }
 
     /** The editor of [ed]'s page now: the page may have been left and opened again meanwhile. */
@@ -948,9 +1059,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun createPage() = viewModelScope.launch {
         val fromRecentPages = navSection == null
-        // In a section, the page goes there; from Recent Pages, to the default section.
-        val section = navSection ?: defaultSection?.takeIf { node(it)?.isSection == true }
-            ?: recent.firstNotNullOfOrNull { sectionOf(it)?.path } ?: tree.firstNotNullOfOrNull { nb -> firstSection(nb)?.path }
+        val folder = navFolder?.let(::node)
+        val notebook = navNotebook?.let(::node)
+        // In a section, the page goes there; from Recent Pages, to the default section. An empty
+        // section group has nowhere for a page until a section is made or selected in it.
+        val section = navSection ?: if (folder?.isGroup == true) null else {
+            defaultSection?.takeIf { node(it)?.isSection == true && (notebook == null || notebookOf(it)?.path == notebook.path) }
+                ?: recent.firstNotNullOfOrNull { sectionOf(it)?.path } ?: tree.firstNotNullOfOrNull { nb -> firstSection(nb)?.path }
+        }
         if (section == null) {
             say(R.string.make_section_first)
             return@launch
@@ -962,7 +1078,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun rename(path: String, title: String) = viewModelScope.launch {
         selection = null
-        io { it.run("node.title", mapOf("path" to path, "title" to title)) }
+        val open = editor?.takeIf { it.doc.path == path && it.editable }
+        if (open != null) {
+            // Write pending edits first, then rename through the editor so its heading and the
+            // body baseline stay in step with the file.
+            if (!flushSave()) return@launch
+            open.title = title
+            renameIfChanged(open)
+        } else {
+            io { it.run("node.title", mapOf("path" to path, "title" to title)) }
+        }
         reloadTree()
     }
 

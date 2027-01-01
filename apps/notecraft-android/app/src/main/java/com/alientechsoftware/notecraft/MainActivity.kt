@@ -14,6 +14,8 @@ import com.alientechsoftware.notecraft.ui.AppRoot
 import com.alientechsoftware.notecraft.ui.AppViewModel
 import com.alientechsoftware.notecraft.ui.EXTRA_OPEN
 import com.alientechsoftware.notecraft.ui.NoteCraftTheme
+import com.alientechsoftware.notecraft.ui.Screen
+import com.alientechsoftware.notecraft.ui.isNarrow
 import com.alientechsoftware.notecraft.ui.publishQuickNotes
 import com.alientechsoftware.notecraft.ui.quickNoteFor
 
@@ -36,15 +38,18 @@ class MainActivity : ComponentActivity() {
                 "dark" -> true
                 else -> isSystemInDarkTheme()
             }
-            LaunchedEffect(dark) { bars(dark) }
+            // The tablet shell has a light/dark top chrome behind the real status inset,
+            // unlike the coloured phone bar: its status icons follow the top chrome's contrast.
+            val tabletChrome = !isNarrow() && (vm.screen is Screen.Page || vm.screen is Screen.Nav)
+            LaunchedEffect(dark, tabletChrome) { bars(dark, tabletChrome) }
             NoteCraftTheme(dark = dark) { AppRoot(vm) }
         }
     }
 
-    /** The status bar sits on the app's dark bar in both themes; the navigation bar follows the theme. */
-    private fun bars(dark: Boolean) {
+    /** The status bar sits on the app's dark bar, or on the tablet page's theme-coloured chrome. */
+    private fun bars(dark: Boolean, lightStatus: Boolean = false) {
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            statusBarStyle = if (lightStatus && !dark) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
     }
