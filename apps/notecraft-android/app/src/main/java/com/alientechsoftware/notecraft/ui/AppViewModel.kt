@@ -8,6 +8,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -41,6 +42,44 @@ sealed interface Screen {
     data object Settings : Screen
 }
 
+/**
+ * The page to show when the tablet opens on a notebook instead of a blank workspace: the last
+ * page read in the selected section/group/notebook, or the first page of the selected section,
+ * folder or notebook. Null when there is no page there to open; the home screen then shows the
+ * notebook with its Add page action.
+ */
+internal fun firstOpenPagePath(
+    tree: List<TreeNode>,
+    navNotebook: String?,
+    navFolder: String?,
+    navSection: String?,
+    lastPage: String?,
+): String? {
+    fun nodeAt(path: String?): TreeNode? = path?.let { p -> tree.firstNotNullOfOrNull { it.find(p) } }
+    fun pageAt(path: String?): TreeNode? = nodeAt(path)?.takeIf { it.isPage }
+    fun under(path: String, folder: TreeNode): Boolean {
+        val base = folder.path.trimEnd('/') + "/"
+        return path.startsWith(base) || path == folder.path
+    }
+    fun firstPage(n: TreeNode): String? {
+        if (n.isPage) return n.path
+        for (c in n.children) firstPage(c)?.let { return it }
+        return null
+    }
+    val notebook = nodeAt(navNotebook)?.takeIf { it.isNotebook } ?: tree.firstOrNull { it.isNotebook } ?: return null
+    val section = navSection?.let { notebook.find(it) }?.takeIf { it.isSection }
+    if (section != null) {
+        lastPage?.takeIf { pageAt(it) != null && under(it, section) }?.let { return it }
+        return firstPage(section)
+    }
+    val group = navFolder?.let { notebook.find(it) }?.takeIf { it.isGroup }
+    if (group != null) {
+        lastPage?.takeIf { pageAt(it) != null && under(it, group) }?.let { return it }
+        return firstPage(group)
+    }
+    lastPage?.takeIf { pageAt(it) != null && under(it, notebook) }?.let { return it }
+    return firstPage(notebook)
+}
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var engine: NoteCraftEngine? = null
     private val prefs = app.getSharedPreferences("notecraft", Context.MODE_PRIVATE)
@@ -147,6 +186,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var defaultFormat by mutableStateOf("html")
         private set
 
+    /** Width of the tablet two-column sidebar and its sections column, in dp (persisted locally). */
+    var sidebarWidthDp by mutableFloatStateOf(prefs.getFloat("sidebar_width", 456f))
+        private set
+    var sidebarSectionsWidthDp by mutableFloatStateOf(prefs.getFloat("sidebar_sections_width", 210f))
+        private set
+
+    fun resizeSidebarWidth(deltaDp: Float) {
+        sidebarWidthDp = (sidebarWidthDp + deltaDp).coerceIn(340f, 720f)
+        prefs.edit().putFloat("sidebar_width", sidebarWidthDp).apply()
+    }
+
+    fun resizeSidebarSections(deltaDp: Float) {
+        val max = (sidebarWidthDp - 181f).coerceAtLeast(140f)
+        sidebarSectionsWidthDp = (sidebarSectionsWidthDp + deltaDp).coerceIn(140f, max)
+        prefs.edit().putFloat("sidebar_sections_width", sidebarSectionsWidthDp).apply()
+    }
+
+    /** Runs an engine command on the IO dispatcher; null on failure (the message is shown). */
+    suspend fun runCommand(command: String, params: Map<String, String> = emptyMap()): String? = io { it.run(command, params) }
+
+    /** A `notecraft:` link to a page/section, or null when it cannot be made. */
+    suspend fun linkTo(path: String): String? = io { it.linkTo(path) }
+
     private var saveJob: Job? = null
     private var inkJob: Job? = null
 
@@ -242,6 +304,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun node(path: String): TreeNode? = tree.firstNotNullOfOrNull { it.find(path) }
+
+    /** A page to open when the app starts (or returns) on a notebook, or null when there is none. */
+    fun defaultPagePath(): String? = firstOpenPagePath(tree, navNotebook, navFolder, navSection, lastPage)
 
     /** The notebook a node is in. */
     fun notebookOf(path: String): TreeNode? = treeIndex?.notebookOf(path)?.let(::node)
