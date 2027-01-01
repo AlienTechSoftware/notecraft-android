@@ -261,7 +261,7 @@ private fun LocalDictationContent(vm: AppViewModel, ed: PageEditor, close: () ->
                 }
                 override fun onResults(results: android.os.Bundle?) {
                     listening.value = false
-                    val said = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.joinToString(" ").orEmpty().trim()
+                    val said = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
                     if (said.isNotEmpty()) {
                         draft.value = listOf(draft.value.trim(), said).filter { it.isNotEmpty() }.joinToString(" ")
                     }

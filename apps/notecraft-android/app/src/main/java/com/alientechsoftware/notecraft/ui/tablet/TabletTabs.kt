@@ -66,6 +66,19 @@ import com.alientechsoftware.notecraft.ui.tagLook
 
 val HOME_STYLES = listOf("h1", "h2", "h3", "h4", "h5", "h6", "quote", "code", "normal")
 
+/** The localized name of a NoteColors identifier. */
+internal fun noteColourLabelRes(name: String): Int = when (name) {
+    "purple" -> R.string.colour_purple
+    "blue" -> R.string.colour_blue
+    "teal" -> R.string.colour_teal
+    "green" -> R.string.colour_green
+    "yellow" -> R.string.colour_yellow
+    "orange" -> R.string.colour_orange
+    "red" -> R.string.colour_red
+    "magenta" -> R.string.colour_magenta
+    else -> R.string.colour_gray
+}
+
 /** The compact floating sub-bar of the selected tab: 44 dp high, r=22, with its close button. */
 @Composable
 internal fun TabSubBar(onCloseTab: () -> Unit, content: @Composable RowScope.() -> Unit) {
@@ -383,30 +396,30 @@ fun HomeTab(
         }
         PopoverButton(
             PopoverKind.Paragraph, popover, setPopover, NoteIcons.Bullets, stringResource(R.string.lists),
-            enabled = lines, keepKeyboard = true, title = stringResource(R.string.paragraph), width = 280.dp,
+            enabled = on, keepKeyboard = true, title = stringResource(R.string.paragraph), width = 280.dp,
         ) { close ->
-            GlyphRow(NoteIcons.Bullets, stringResource(R.string.bullets)) {
+            GlyphRow(NoteIcons.Bullets, stringResource(R.string.bullets), enabled = lines) {
                 ed.toggleList(ordered = false, task = false); vm.edited(); close()
             }
-            GlyphRow(NoteIcons.Numbers, stringResource(R.string.numbering)) {
+            GlyphRow(NoteIcons.Numbers, stringResource(R.string.numbering), enabled = lines) {
                 ed.toggleList(ordered = true, task = false); vm.edited(); close()
             }
-            GlyphRow(NoteIcons.Task, stringResource(R.string.to_do)) {
+            GlyphRow(NoteIcons.Task, stringResource(R.string.to_do), enabled = lines) {
                 ed.toggleList(ordered = false, task = true); vm.edited(); close()
             }
-            GlyphRow(NoteIcons.Outdent, stringResource(R.string.indent_decrease)) {
+            GlyphRow(NoteIcons.Outdent, stringResource(R.string.indent_decrease), enabled = lines) {
                 ed.indent(-1); vm.edited(); close()
             }
-            GlyphRow(NoteIcons.Indent, stringResource(R.string.indent_increase)) {
+            GlyphRow(NoteIcons.Indent, stringResource(R.string.indent_increase), enabled = lines) {
                 ed.indent(1); vm.edited(); close()
             }
-            GlyphRow(NoteIcons.AlignLeft, stringResource(R.string.align_left), active = on && ed.alignOfFocused() == "left") {
+            GlyphRow(NoteIcons.AlignLeft, stringResource(R.string.align_left), active = ed.alignOfFocused() == "left", enabled = on) {
                 ed.setAlign("left"); vm.edited(); close()
             }
-            GlyphRow(NoteIcons.AlignCenter, stringResource(R.string.align_center), active = on && ed.alignOfFocused() == "center", enabled = on) {
+            GlyphRow(NoteIcons.AlignCenter, stringResource(R.string.align_center), active = ed.alignOfFocused() == "center", enabled = on) {
                 ed.setAlign("center"); vm.edited(); close()
             }
-            GlyphRow(NoteIcons.AlignRight, stringResource(R.string.align_right), active = on && ed.alignOfFocused() == "right", enabled = on) {
+            GlyphRow(NoteIcons.AlignRight, stringResource(R.string.align_right), active = ed.alignOfFocused() == "right", enabled = on) {
                 ed.setAlign("right"); vm.edited(); close()
             }
         }
@@ -544,12 +557,13 @@ fun ViewTab(
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     for (name in row) {
                         val on = ed.pageColor == name
+                        val label = stringResource(noteColourLabelRes(name))
                         val tint = NoteColors.pageTint(name, c.dark, c.page).let {
                             if (c.dark) it else androidx.compose.ui.graphics.lerp(it, NoteColors.of(name, 0, false), 0.25f)
                         }
                         Box(
-                            Modifier.size(44.dp).clickable(role = Role.RadioButton, onClickLabel = name) { vm.setLook(color = name); close() }
-                                .semantics { contentDescription = name; selected = on },
+                            Modifier.size(44.dp).clickable(role = Role.RadioButton, onClickLabel = label) { vm.setLook(color = name); close() }
+                                .semantics { contentDescription = label; selected = on },
                             contentAlignment = Alignment.Center,
                         ) {
                             if (on) Box(Modifier.size(31.dp).border(1.5.dp, c.wideBarText, CircleShape))
