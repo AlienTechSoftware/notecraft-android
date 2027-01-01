@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
  * `ribbon_icons.rs`. Kept in one shared mapping so the Android shell uses the same shapes.
  */
 object OrigIcons {
-    private fun vector(name: String, build: ImageVector.Builder.() -> Unit): ImageVector =
-        ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+    private fun vector(name: String, mirror: Boolean = false, build: ImageVector.Builder.() -> Unit): ImageVector =
+        ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = mirror)
             .apply(build).build()
 
     private fun ImageVector.Builder.fill(d: String, alpha: Float = 1f, evenOdd: Boolean = true) {
@@ -208,12 +208,12 @@ object OrigIcons {
         stroke("M4 18 L20 18", 1.714f, StrokeCap.Round, StrokeJoin.Round)
     } }
 
-    val Undo by lazy { vector("undo") {
+    val Undo by lazy { vector("undo", mirror = true) {
         stroke("M9 6 L5 10 L9 14", 1.714f, StrokeCap.Round, StrokeJoin.Round)
         stroke("M5 10 L15 10 L18 13 L18 17 L15 20", 1.714f, StrokeCap.Round, StrokeJoin.Round)
     } }
 
-    val Redo by lazy { vector("redo") {
+    val Redo by lazy { vector("redo", mirror = true) {
         stroke("M15 6 L19 10 L15 14", 1.714f, StrokeCap.Round, StrokeJoin.Round)
         stroke("M19 10 L9 10 L6 13 L6 17 L9 20", 1.714f, StrokeCap.Round, StrokeJoin.Round)
     } }
@@ -384,14 +384,14 @@ object OrigIcons {
         fill("M6 17.5 H18 A1 1 0 0 1 19 18.5 V19.5 A1 1 0 0 1 18 20.5 H6 A1 1 0 0 1 5 19.5 V18.5 A1 1 0 0 1 6 17.5 Z")
     } }
 
-    val MarkIndentMore by lazy { vector("markindentmore") {
+    val MarkIndentMore by lazy { vector("markindentmore", mirror = true) {
         stroke("M9 6 L20 6", 1.846f, StrokeCap.Round, StrokeJoin.Round)
         stroke("M9 12 L20 12", 1.846f, StrokeCap.Round, StrokeJoin.Round)
         stroke("M9 18 L20 18", 1.846f, StrokeCap.Round, StrokeJoin.Round)
         fill("M3.5 8.5 L7.5 12 L3.5 15.5 Z")
     } }
 
-    val MarkIndentLess by lazy { vector("markindentless") {
+    val MarkIndentLess by lazy { vector("markindentless", mirror = true) {
         stroke("M9 6 L20 6", 1.846f, StrokeCap.Round, StrokeJoin.Round)
         stroke("M9 12 L20 12", 1.846f, StrokeCap.Round, StrokeJoin.Round)
         stroke("M9 18 L20 18", 1.846f, StrokeCap.Round, StrokeJoin.Round)
@@ -408,12 +408,12 @@ object OrigIcons {
         stroke("M18 6 L6 18", 2.667f, StrokeCap.Round, StrokeJoin.Round)
     } }
 
-    val MarkBack by lazy { vector("markback") {
+    val MarkBack by lazy { vector("markback", mirror = true) {
         stroke("M19 12 L6 12", 2.667f, StrokeCap.Round, StrokeJoin.Round)
         stroke("M11.5 6 L5.5 12 L11.5 18", 1.846f, StrokeCap.Round, StrokeJoin.Round)
     } }
 
-    val MarkForward by lazy { vector("markforward") {
+    val MarkForward by lazy { vector("markforward", mirror = true) {
         stroke("M5 12 L18 12", 2.667f, StrokeCap.Round, StrokeJoin.Round)
         stroke("M12.5 6 L18.5 12 L12.5 18", 1.846f, StrokeCap.Round, StrokeJoin.Round)
     } }
