@@ -300,6 +300,8 @@
     <string name="new_section_label">نیا سیکشن</string>
     <string name="new_notebook_label">نئی نوٹ بک</string>
     <string name="collapse_sidebar">سائڈبار کو سکیڑیں۔</string>
+    <string name="expand_navigation">%1$s پھیلائیں</string>
+    <string name="collapse_navigation">%1$s سمیٹیں</string>
     <string name="page_options">صفحہ کے اختیارات</string>
     <string name="mode_text">متن</string>
     <string name="pen_colours">قلم کے رنگ</string>

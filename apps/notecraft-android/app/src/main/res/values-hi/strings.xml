@@ -300,6 +300,8 @@
     <string name="new_section_label">नया अनुभाग</string>
     <string name="new_notebook_label">नई नोटबुक</string>
     <string name="collapse_sidebar">साइडबार को संक्षिप्त करें</string>
+    <string name="expand_navigation">%1$s विस्तारित करें</string>
+    <string name="collapse_navigation">%1$s संकुचित करें</string>
     <string name="page_options">पेज विकल्प</string>
     <string name="mode_text">पाठ</string>
     <string name="pen_colours">कलम के रंग</string>

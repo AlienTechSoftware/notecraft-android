@@ -297,6 +297,8 @@
     <string name="new_section_label">新版块</string>
     <string name="new_notebook_label">新笔记本</string>
     <string name="collapse_sidebar">折叠侧边栏</string>
+    <string name="expand_navigation">展开 %1$s</string>
+    <string name="collapse_navigation">折叠 %1$s</string>
     <string name="page_options">页面选项</string>
     <string name="mode_text">文字</string>
     <string name="pen_colours">笔颜色</string>

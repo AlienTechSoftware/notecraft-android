@@ -1,16 +1,19 @@
 package com.alientechsoftware.notecraft
 
+import com.alientechsoftware.notecraft.engine.TreeNode
 import com.alientechsoftware.notecraft.ui.isCompactWidth
 import com.alientechsoftware.notecraft.ui.tablet.BackAction
 import com.alientechsoftware.notecraft.ui.tablet.BackResult
 import com.alientechsoftware.notecraft.ui.tablet.EditorMode
 import com.alientechsoftware.notecraft.ui.tablet.siblingDropBefore
 import com.alientechsoftware.notecraft.ui.tablet.PopoverKind
+import com.alientechsoftware.notecraft.ui.tablet.SidebarExpansionState
 import com.alientechsoftware.notecraft.ui.tablet.TabKey
 import com.alientechsoftware.notecraft.ui.tablet.TabletUiState
 import com.alientechsoftware.notecraft.ui.tablet.openPopover
 import com.alientechsoftware.notecraft.ui.tablet.reduceBack
 import com.alientechsoftware.notecraft.ui.tablet.selectTab
+import com.alientechsoftware.notecraft.ui.tablet.sidebarRows
 import com.alientechsoftware.notecraft.ui.tablet.usesInkUndo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,6 +102,42 @@ class TabletFoundationTest {
         val closed = selectTab(s, TabKey.Home)
         assertNull(closed.activeTab)
         assertNull(closed.popover)
+    }
+
+    private fun node(path: String, kind: String, title: String = "", children: List<TreeNode> = emptyList()) =
+        TreeNode(path = path, kind = kind, title = title, color = null, format = null, id = "", readOnly = false, children = children)
+
+    @Test
+    fun sidebarNestsSectionsAndGroupsUnderNotebooksAndCollapsesThem() {
+        val start = node("/nb/start", "section", "Start here")
+        val how = node("/nb/en/how", "section", "How to")
+        val english = node("/nb/en", "section-group", "English", listOf(how))
+        val german = node("/nb/de", "section-group", "Deutsch")
+        val welcome = node("/nb", "notebook", "Welcome", listOf(start, english, german))
+        val other = node("/other", "notebook", "Other", listOf(node("/other/topic", "section", "Topic")))
+        val expansion = SidebarExpansionState()
+        val rows = sidebarRows(listOf(welcome, other), dark = false) {
+            expansion.isExpanded(it, "/nb/en/how")
+        }
+        assertEquals(listOf("/nb", "/nb/start", "/nb/en", "/nb/en/how", "/nb/de", "/other", "/other/topic"), rows.map { it.id })
+        assertTrue(rows[0].isNotebook)
+        assertEquals(0, rows[0].depth)
+        assertTrue(rows[0].expanded)
+        assertEquals(1, rows[1].depth)
+        assertTrue(rows[2].isGroup)
+        assertTrue(rows[2].expanded)
+        assertEquals(2, rows[3].depth)
+        assertFalse(rows[4].expanded)
+
+        expansion.toggle(welcome, "/nb/en/how")
+        val collapsed = sidebarRows(listOf(welcome, other), dark = false) {
+            expansion.isExpanded(it, "/nb/en/how")
+        }
+        assertEquals(listOf("/nb", "/other", "/other/topic"), collapsed.map { it.id })
+        assertFalse(collapsed[0].expanded)
+
+        expansion.toggle(welcome, "/nb/en/how")
+        assertTrue(expansion.isExpanded(welcome, "/nb/en/how"))
     }
 
     @Test

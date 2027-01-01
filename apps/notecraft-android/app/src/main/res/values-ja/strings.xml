@@ -297,6 +297,8 @@
     <string name="new_section_label">新しいセクション</string>
     <string name="new_notebook_label">新しいノート</string>
     <string name="collapse_sidebar">サイドバーを折りたたむ</string>
+    <string name="expand_navigation">%1$s を展開</string>
+    <string name="collapse_navigation">%1$s を折りたたむ</string>
     <string name="page_options">ページオプション</string>
     <string name="mode_text">テキスト</string>
     <string name="pen_colours">ペンの色</string>

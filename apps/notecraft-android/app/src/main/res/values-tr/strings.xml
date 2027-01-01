@@ -300,6 +300,8 @@
     <string name="new_section_label">Yeni bölüm</string>
     <string name="new_notebook_label">Yeni not defteri</string>
     <string name="collapse_sidebar">Kenar çubuğunu daralt</string>
+    <string name="expand_navigation">Genişlet: %1$s</string>
+    <string name="collapse_navigation">Daralt: %1$s</string>
     <string name="page_options">Sayfa seçenekleri</string>
     <string name="mode_text">Metin</string>
     <string name="pen_colours">Kalem renkleri</string>

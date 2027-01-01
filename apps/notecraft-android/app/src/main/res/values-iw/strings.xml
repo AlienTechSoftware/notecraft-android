@@ -303,6 +303,8 @@
     <string name="new_section_label">מדור חדש</string>
     <string name="new_notebook_label">מחברת חדשה</string>
     <string name="collapse_sidebar">כווץ את סרגל הצד</string>
+    <string name="expand_navigation">הרחב את %1$s</string>
+    <string name="collapse_navigation">כווץ את %1$s</string>
     <string name="page_options">אפשרויות עמוד</string>
     <string name="mode_text">טקסט</string>
     <string name="pen_colours">צבעי עט</string>

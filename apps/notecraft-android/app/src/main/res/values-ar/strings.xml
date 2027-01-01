@@ -312,6 +312,8 @@
     <string name="new_section_label">قسم جديد</string>
     <string name="new_notebook_label">دفتر جديد</string>
     <string name="collapse_sidebar">طي الشريط الجانبي</string>
+    <string name="expand_navigation">توسيع %1$s</string>
+    <string name="collapse_navigation">طي %1$s</string>
     <string name="page_options">خيارات الصفحة</string>
     <string name="mode_text">نص</string>
     <string name="pen_colours">ألوان القلم</string>

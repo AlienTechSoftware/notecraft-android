@@ -303,6 +303,8 @@
     <string name="new_section_label">Nueva sección</string>
     <string name="new_notebook_label">Nuevo cuaderno</string>
     <string name="collapse_sidebar">Contraer barra lateral</string>
+    <string name="expand_navigation">Expandir %1$s</string>
+    <string name="collapse_navigation">Contraer %1$s</string>
     <string name="page_options">Opciones de página</string>
     <string name="mode_text">Texto</string>
     <string name="pen_colours">Colores de bolígrafo</string>

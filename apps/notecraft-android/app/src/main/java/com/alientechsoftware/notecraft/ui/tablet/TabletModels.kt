@@ -8,13 +8,16 @@ enum class TabKey { File, Home, Insert, Draw, History, Review, View }
 /** What a touch on the page does right now. */
 enum class EditorMode { Text, Ink, Link, Selection }
 
-/** A section (or section group) shown in the left column of the two-column sidebar. */
+/** A notebook, section group or section row in the left column of the two-column sidebar. */
 data class SidebarSection(
     val id: String,
     val title: String,
     val color: Color,
     val isGroup: Boolean = false,
     val depth: Int = 0,
+    val isNotebook: Boolean = false,
+    val hasChildren: Boolean = false,
+    val expanded: Boolean = true,
 )
 
 /** A page row in the right column of the two-column sidebar. */

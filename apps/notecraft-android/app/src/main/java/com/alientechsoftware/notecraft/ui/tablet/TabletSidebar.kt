@@ -36,10 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alientechsoftware.notecraft.R
@@ -96,8 +99,7 @@ fun NotebookTwoColumnSidebar(
     onSectionLongClick: ((String) -> Unit)? = null,
     onPageLongClick: ((String) -> Unit)? = null,
     showCollapse: Boolean = true,
-    groupTitle: String? = null,
-    onBackGroup: (() -> Unit)? = null,
+    onToggleExpand: ((String) -> Unit)? = null,
     addPageEnabled: Boolean = true,
 ) {
     val c = chromeFor(darkTheme)
@@ -123,22 +125,19 @@ fun NotebookTwoColumnSidebar(
                     } else {
                         Spacer(Modifier.width(16.dp))
                     }
-                    Box(
-                        Modifier.width(26.dp).height(20.dp).background(c.accent, RoundedCornerShape(4.dp)).clickable(role = Role.Button, onClick = onNotebookClick),
-                        contentAlignment = Alignment.Center,
+                    Row(
+                        Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button, onClick = onNotebookClick).padding(start = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(NoteIcons.Notebook, contentDescription = null, tint = c.wideOnAccent, modifier = Modifier.size(13.dp))
+                        Text(
+                            stringResource(R.string.options_notebooks).uppercase(),
+                            color = c.wideBarText,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        notebookTitle,
-                        color = c.wideBarText,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).height(54.dp).clickable(role = Role.Button, onClick = onNotebookClick).padding(top = 17.dp),
-                    )
                 }
                 if (notebookMenuContent != null) {
                     TabletPopover(
@@ -150,29 +149,15 @@ fun NotebookTwoColumnSidebar(
                 }
             }
             LazyColumn(Modifier.weight(1f)) {
-                if (groupTitle != null && onBackGroup != null) {
-                    item(key = "group-back") {
-                        Row(
-                            Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 8.dp)
-                                .clickable(role = Role.Button, onClickLabel = groupTitle, onClick = onBackGroup),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(Modifier.width(36.dp), contentAlignment = Alignment.Center) {
-                                Icon(NoteIcons.Arrow, contentDescription = stringResource(R.string.back), tint = c.accent, modifier = Modifier.size(20.dp))
-                            }
-                            Spacer(Modifier.width(6.dp))
-                            Text(groupTitle, color = c.wideBarText, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
                 itemsIndexed(sections, key = { _, s -> s.id }) { index, section ->
                     SectionRow(
                         section = section,
-                        selected = section.id == selectedSectionId,
+                        selected = !section.isNotebook && section.id == selectedSectionId,
                         index = index,
                         onClick = { onSectionClick(section.id) },
                         onLongClick = onSectionLongClick?.let { { it(section.id) } },
                         onReorder = onReorder,
+                        onToggleExpand = if (section.hasChildren) onToggleExpand?.let { toggle -> { toggle(section.id) } } else null,
                     )
                 }
             }
@@ -276,47 +261,88 @@ private fun SectionRow(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     onReorder: (Int, Int, Boolean) -> Unit,
+    onToggleExpand: (() -> Unit)?,
 ) {
     val c = LocalChrome.current
     val density = LocalDensity.current
     val rowPx = with(density) { 44.dp.toPx() }
+    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val indent = (section.depth * 12).coerceAtMost(36).dp
     var acc by remember(section.id) { mutableFloatStateOf(0f) }
     var target by remember(section.id) { mutableIntStateOf(index) }
     Row(
-        Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 8.dp)
+        Modifier.fillMaxWidth().height(44.dp).padding(start = 8.dp + indent, end = 8.dp)
             .then(if (selected) Modifier.background(c.sideSelBg, RoundedCornerShape(8.dp)) else Modifier)
-            .combinedClickable(role = Role.Tab, onClickLabel = section.title, onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                role = if (section.isNotebook) Role.Button else Role.Tab,
+                onClickLabel = section.title,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
             .semantics { this.selected = selected; contentDescription = section.title },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.width(28.dp).fillMaxHeight().pointerInput(section.id, index, rowPx) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { acc = 0f; target = index },
-                    onDrag = { change, drag ->
-                        change.consume()
-                        acc += drag.y
-                        target = (index + (acc / rowPx).roundToInt()).coerceAtLeast(0)
-                    },
-                    onDragEnd = { if (target != index) onReorder(index, target, false) },
-                    onDragCancel = { acc = 0f; target = index },
-                )
-            }.then(if (section.depth > 0) Modifier.padding(start = (section.depth * 10).coerceAtMost(20).dp) else Modifier),
-            contentAlignment = Alignment.Center,
-        ) {
-            GripDots(c.sideGrip)
+        if (!section.isNotebook) {
+            Box(
+                Modifier.width(24.dp).fillMaxHeight().pointerInput(section.id, index, rowPx) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { acc = 0f; target = index },
+                        onDrag = { change, drag ->
+                            change.consume()
+                            acc += drag.y
+                            target = (index + (acc / rowPx).roundToInt()).coerceAtLeast(0)
+                        },
+                        onDragEnd = { if (target != index) onReorder(index, target, false) },
+                        onDragCancel = { acc = 0f; target = index },
+                    )
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                GripDots(c.sideGrip)
+            }
         }
-        Box(Modifier.width(4.dp).height(20.dp).background(section.color, RoundedCornerShape(2.dp)))
-        Spacer(Modifier.width(10.dp))
-        if (section.isGroup) {
-            Icon(NoteIcons.Folder, contentDescription = stringResource(R.string.section_group), tint = section.color, modifier = Modifier.size(17.dp))
-            Spacer(Modifier.width(6.dp))
+        if (section.hasChildren) {
+            val toggleLabel = stringResource(
+                if (section.expanded) R.string.collapse_navigation else R.string.expand_navigation,
+                section.title,
+            )
+            val rotation = if (section.expanded) 0f else if (ltr) -90f else 90f
+            Box(
+                Modifier.size(24.dp)
+                    .then(
+                        if (onToggleExpand != null) {
+                            Modifier.clickable(role = Role.Button, onClickLabel = toggleLabel, onClick = onToggleExpand)
+                                .semantics { contentDescription = toggleLabel }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    NoteIcons.Caret,
+                    contentDescription = null,
+                    tint = c.wideBarMuted,
+                    modifier = Modifier.size(16.dp).rotate(rotation),
+                )
+            }
+        }
+        if (section.isNotebook) {
+            Icon(NoteIcons.Book, contentDescription = null, tint = section.color, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        } else {
+            Box(Modifier.width(4.dp).height(20.dp).background(section.color, RoundedCornerShape(2.dp)))
+            Spacer(Modifier.width(8.dp))
+            if (section.isGroup) {
+                Icon(NoteIcons.Folder, contentDescription = stringResource(R.string.section_group), tint = section.color, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(6.dp))
+            }
         }
         Text(
             section.title,
             color = c.wideBarText,
             fontSize = 13.5.sp,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            fontWeight = if (selected || section.isNotebook) FontWeight.Medium else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),

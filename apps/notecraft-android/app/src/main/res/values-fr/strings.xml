@@ -303,6 +303,8 @@
     <string name="new_section_label">Nouvelle section</string>
     <string name="new_notebook_label">Nouveau carnet</string>
     <string name="collapse_sidebar">Réduire la barre latérale</string>
+    <string name="expand_navigation">Développer %1$s</string>
+    <string name="collapse_navigation">Réduire %1$s</string>
     <string name="page_options">Options des pages</string>
     <string name="mode_text">Texte</string>
     <string name="pen_colours">Couleurs de stylo</string>

@@ -300,6 +300,8 @@
     <string name="new_section_label">Neuer Abschnitt</string>
     <string name="new_notebook_label">Neues Notizbuch</string>
     <string name="collapse_sidebar">Seitenleiste einklappen</string>
+    <string name="expand_navigation">%1$s erweitern</string>
+    <string name="collapse_navigation">%1$s zusammenklappen</string>
     <string name="page_options">Seitenoptionen</string>
     <string name="mode_text">Text</string>
     <string name="pen_colours">Stiftfarben</string>

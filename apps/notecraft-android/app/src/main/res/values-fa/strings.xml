@@ -300,6 +300,8 @@
     <string name="new_section_label">بخش جدید</string>
     <string name="new_notebook_label">نوت بوک جدید</string>
     <string name="collapse_sidebar">کوچک کردن نوار کناری</string>
+    <string name="expand_navigation">باز کردن %1$s</string>
+    <string name="collapse_navigation">جمع کردن %1$s</string>
     <string name="page_options">گزینه های صفحه</string>
     <string name="mode_text">متن</string>
     <string name="pen_colours">رنگ های قلم</string>

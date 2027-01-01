@@ -214,11 +214,12 @@ private fun TabletNavSidebar(
     val folder = vm.navFolder?.let(vm::node)?.takeIf {
         (it.isNotebook || it.isGroup) && (it.path == notebook.path || it.path.startsWith(notebook.path.trimEnd('/') + "/"))
     } ?: notebook
-    val sections = remember(folder, c.dark) { navSections(folder, c.dark) }
     fun inFolder(node: TreeNode) = node.path == folder.path || node.path.startsWith(folder.path.trimEnd('/') + "/")
     val selected = vm.navSection?.let(vm::node)?.takeIf { it.isSection && inFolder(it) }
         ?: vm.defaultSection?.let(vm::node)?.takeIf { it.isSection && inFolder(it) }
         ?: folder.children.firstOrNull { it.isSection }
+    val expansion = rememberSidebarExpansionState()
+    val sections = sidebarRows(vm.tree, c.dark) { expansion.isExpanded(it, selected?.path) }
     val pages = selected?.pagesWithDepth().orEmpty().map { (page, depth) ->
         SidebarPageItem(
             path = page.path,
@@ -241,15 +242,25 @@ private fun TabletNavSidebar(
         onNotebookClick = { setPopover(if (popover == PopoverKind.NotebookMenu) null else PopoverKind.NotebookMenu) },
         onSectionClick = { id ->
             val node = vm.node(id) ?: return@NotebookTwoColumnSidebar
-            if (node.isGroup) vm.selectFolder(node) else vm.selectSection(id)
+            when {
+                node.isNotebook -> {
+                    if (node.children.any { it.isSection || it.isGroup }) expansion.toggle(node, selected?.path)
+                    vm.selectNotebook(node.path)
+                }
+                node.isGroup -> {
+                    if (node.children.any { it.isSection || it.isGroup }) expansion.toggle(node, selected?.path)
+                    vm.selectFolder(node)
+                }
+                else -> vm.selectSection(node.path)
+            }
         },
+        onToggleExpand = { id -> vm.node(id)?.let { expansion.toggle(it, selected?.path) } },
         onPageClick = onPageOpened,
         onAddPage = {
             val section = selected?.takeIf { it.isSection }
             if (section == null) {
                 vm.say(R.string.make_section_first)
             } else {
-                if (vm.navNotebook != notebook.path) vm.selectNotebook(notebook.path)
                 vm.selectSection(section.path)
                 vm.createPage()
             }
@@ -281,13 +292,6 @@ private fun TabletNavSidebar(
         pagesWidth = pagesWidthDp.dp,
         onResizeSections = { dx -> vm.resizeSidebarSections(dx) },
         onResizeTotal = { dx -> vm.resizeSidebarWidth(dx) },
-        groupTitle = folder.takeIf { it.isGroup }?.title,
-        onBackGroup = folder.takeIf { it.isGroup }?.let { group ->
-            {
-                val parent = vm.parentOf(group.path)
-                if (parent != null && parent.isGroup) vm.selectFolder(parent) else vm.selectNotebook(notebook.path)
-            }
-        },
         showCollapse = false,
         addPageEnabled = selected != null,
         notebookMenuExpanded = popover == PopoverKind.NotebookMenu,
@@ -355,35 +359,4 @@ private fun TabletNavSidebar(
             }
         },
     )
-}
-
-private fun navSections(folder: TreeNode, dark: Boolean): List<SidebarSection> {
-    val out = ArrayList<SidebarSection>()
-    fun walk(node: TreeNode, depth: Int) {
-        var index = 0
-        for (child in node.children) {
-            if (child.isSection) {
-                out += SidebarSection(
-                    id = child.path,
-                    title = child.title,
-                    color = NoteColors.of(child.color, index, dark),
-                    isGroup = false,
-                    depth = depth,
-                )
-                index++
-            } else if (child.isGroup) {
-                out += SidebarSection(
-                    id = child.path,
-                    title = child.title,
-                    color = NoteColors.of(child.color, index, dark),
-                    isGroup = true,
-                    depth = depth,
-                )
-                index++
-                walk(child, depth + 1)
-            }
-        }
-    }
-    walk(folder, 0)
-    return out
 }

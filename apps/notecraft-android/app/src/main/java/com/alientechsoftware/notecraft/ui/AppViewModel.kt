@@ -455,6 +455,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun selectFolder(group: TreeNode) {
         selection = null
+        notebookOf(group.path)?.let { navNotebook = it.path }
         navFolder = group.path
         // An empty group shows no section's pages, not those of the section shown before it.
         navSection = firstSection(group)?.path
@@ -464,6 +465,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         selection = null
         narrowList = NarrowList.Pages
         navSection = path
+        val parent = parentOf(path)
+        if (parent != null) {
+            if (parent.isNotebook) {
+                navNotebook = parent.path
+                navFolder = parent.path
+            } else if (parent.isGroup) {
+                notebookOf(path)?.let { navNotebook = it.path }
+                navFolder = parent.path
+            }
+        }
         navNotebook?.let { prefs.edit().putString("section:$it", path).apply() }
     }
 
